@@ -177,7 +177,7 @@ typedef struct _CarServer_ChargingStartStopAction {
 } CarServer_ChargingStartStopAction;
 
 typedef struct _CarServer_DrivingClearSpeedLimitPinAction {
-  pb_callback_t pin;
+  char pin[16];
 } CarServer_DrivingClearSpeedLimitPinAction;
 
 typedef struct _CarServer_DrivingClearSpeedLimitPinAdminAction {
@@ -190,17 +190,13 @@ typedef struct _CarServer_DrivingSetSpeedLimitAction {
 
 typedef struct _CarServer_DrivingSpeedLimitAction {
   bool activate;
-  pb_callback_t pin;
+  char pin[16];
 } CarServer_DrivingSpeedLimitAction;
 
 typedef struct _CarServer_HvacAutoAction {
   bool power_on;
   bool manual_override;
 } CarServer_HvacAutoAction;
-
-typedef struct _CarServer_HvacSeatHeaterActions {
-  pb_callback_t hvacSeatHeaterAction;
-} CarServer_HvacSeatHeaterActions;
 
 typedef struct _CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction {
   pb_size_t which_seat_heater_level;
@@ -226,14 +222,20 @@ typedef struct _CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction {
   } seat_position;
 } CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction;
 
-typedef struct _CarServer_HvacSeatCoolerActions {
-  pb_callback_t hvacSeatCoolerAction;
-} CarServer_HvacSeatCoolerActions;
+typedef struct _CarServer_HvacSeatHeaterActions {
+  pb_size_t hvacSeatHeaterAction_count;
+  CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction hvacSeatHeaterAction[10];
+} CarServer_HvacSeatHeaterActions;
 
 typedef struct _CarServer_HvacSeatCoolerActions_HvacSeatCoolerAction {
   CarServer_HvacSeatCoolerActions_HvacSeatCoolerLevel_E seat_cooler_level;
   CarServer_HvacSeatCoolerActions_HvacSeatCoolerPosition_E seat_position;
 } CarServer_HvacSeatCoolerActions_HvacSeatCoolerAction;
+
+typedef struct _CarServer_HvacSeatCoolerActions {
+  pb_size_t hvacSeatCoolerAction_count;
+  CarServer_HvacSeatCoolerActions_HvacSeatCoolerAction hvacSeatCoolerAction[3];
+} CarServer_HvacSeatCoolerActions;
 
 typedef struct _CarServer_HvacSetPreconditioningMaxAction {
   bool on;
@@ -364,7 +366,7 @@ typedef struct _CarServer_VehicleControlSetSentryModeAction {
 
 typedef struct _CarServer_VehicleControlSetValetModeAction {
   bool on;
-  pb_callback_t password;
+  char password[16];
 } CarServer_VehicleControlSetValetModeAction;
 
 typedef struct _CarServer_VehicleControlSunroofOpenCloseAction {
@@ -384,7 +386,7 @@ typedef struct _CarServer_VehicleControlSunroofOpenCloseAction {
 typedef struct _CarServer_VehicleControlTriggerHomelinkAction {
   bool has_location;
   CarServer_LatLong location;
-  pb_callback_t token;
+  char token[32];
 } CarServer_VehicleControlTriggerHomelinkAction;
 
 typedef struct _CarServer_VehicleControlWindowAction {
@@ -401,14 +403,15 @@ typedef struct _CarServer_HvacBioweaponModeAction {
   bool manual_override;
 } CarServer_HvacBioweaponModeAction;
 
-typedef struct _CarServer_AutoSeatClimateAction {
-  pb_callback_t carseat;
-} CarServer_AutoSeatClimateAction;
-
 typedef struct _CarServer_AutoSeatClimateAction_CarSeat {
   bool on;
   CarServer_AutoSeatClimateAction_AutoSeatPosition_E seat_position;
 } CarServer_AutoSeatClimateAction_CarSeat;
+
+typedef struct _CarServer_AutoSeatClimateAction {
+  pb_size_t carseat_count;
+  CarServer_AutoSeatClimateAction_CarSeat carseat[3];
+} CarServer_AutoSeatClimateAction;
 
 typedef struct _CarServer_Ping {
   int32_t ping_id;
@@ -493,7 +496,7 @@ typedef struct _CarServer_SetCopTempAction {
 
 typedef struct _CarServer_VehicleControlSetPinToDriveAction {
   bool on;
-  pb_callback_t password;
+  char password[16];
 } CarServer_VehicleControlSetPinToDriveAction;
 
 typedef struct _CarServer_VehicleControlResetPinToDriveAction {
@@ -501,7 +504,7 @@ typedef struct _CarServer_VehicleControlResetPinToDriveAction {
 } CarServer_VehicleControlResetPinToDriveAction;
 
 typedef struct _CarServer_ParentalControlsClearPinAction {
-  pb_callback_t pin;
+  char pin[16];
 } CarServer_ParentalControlsClearPinAction;
 
 typedef struct _CarServer_ParentalControlsClearPinAdminAction {
@@ -513,7 +516,7 @@ typedef struct _CarServer_ParentalControlsAction {
 is used. For example, after parental controls are disabled, re-enabling
 requires the original PIN. */
   bool activate;
-  pb_callback_t pin;
+  char pin[16];
 } CarServer_ParentalControlsAction;
 
 typedef struct _CarServer_ParentalControlsEnableSettingsAction {
@@ -745,23 +748,24 @@ extern "C" {
   { \
     0, { CarServer_Void_init_default } \
   }
-#define CarServer_DrivingClearSpeedLimitPinAction_init_default \
-  { \
-    { \
-      {NULL}, NULL \
-    } \
-  }
+#define CarServer_DrivingClearSpeedLimitPinAction_init_default {""}
 #define CarServer_DrivingClearSpeedLimitPinAdminAction_init_default {0}
 #define CarServer_DrivingSetSpeedLimitAction_init_default {0}
-#define CarServer_DrivingSpeedLimitAction_init_default \
-  { \
-    0, { {NULL}, NULL } \
-  }
+#define CarServer_DrivingSpeedLimitAction_init_default {0, ""}
 #define CarServer_HvacAutoAction_init_default {0, 0}
 #define CarServer_HvacSeatHeaterActions_init_default \
   { \
-    { \
-      {NULL}, NULL \
+    0, { \
+      CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_init_default, \
+          CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_init_default, \
+          CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_init_default, \
+          CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_init_default, \
+          CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_init_default, \
+          CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_init_default, \
+          CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_init_default, \
+          CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_init_default, \
+          CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_init_default, \
+          CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_init_default \
     } \
   }
 #define CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_init_default \
@@ -770,8 +774,10 @@ extern "C" {
   }
 #define CarServer_HvacSeatCoolerActions_init_default \
   { \
-    { \
-      {NULL}, NULL \
+    0, { \
+      CarServer_HvacSeatCoolerActions_HvacSeatCoolerAction_init_default, \
+          CarServer_HvacSeatCoolerActions_HvacSeatCoolerAction_init_default, \
+          CarServer_HvacSeatCoolerActions_HvacSeatCoolerAction_init_default \
     } \
   }
 #define CarServer_HvacSeatCoolerActions_HvacSeatCoolerAction_init_default \
@@ -814,18 +820,12 @@ extern "C" {
 #define CarServer_VehicleControlResetValetPinAction_init_default {0}
 #define CarServer_VehicleControlScheduleSoftwareUpdateAction_init_default {0}
 #define CarServer_VehicleControlSetSentryModeAction_init_default {0}
-#define CarServer_VehicleControlSetValetModeAction_init_default \
-  { \
-    0, { {NULL}, NULL } \
-  }
+#define CarServer_VehicleControlSetValetModeAction_init_default {0, ""}
 #define CarServer_VehicleControlSunroofOpenCloseAction_init_default \
   { \
     0, {0}, 0, { CarServer_Void_init_default } \
   }
-#define CarServer_VehicleControlTriggerHomelinkAction_init_default \
-  { \
-    false, CarServer_LatLong_init_default, { {NULL}, NULL } \
-  }
+#define CarServer_VehicleControlTriggerHomelinkAction_init_default {false, CarServer_LatLong_init_default, ""}
 #define CarServer_VehicleControlWindowAction_init_default \
   { \
     0, { CarServer_Void_init_default } \
@@ -833,8 +833,9 @@ extern "C" {
 #define CarServer_HvacBioweaponModeAction_init_default {0, 0}
 #define CarServer_AutoSeatClimateAction_init_default \
   { \
-    { \
-      {NULL}, NULL \
+    0, { \
+      CarServer_AutoSeatClimateAction_CarSeat_init_default, CarServer_AutoSeatClimateAction_CarSeat_init_default, \
+          CarServer_AutoSeatClimateAction_CarSeat_init_default \
     } \
   }
 #define CarServer_AutoSeatClimateAction_CarSeat_init_default \
@@ -859,22 +860,11 @@ extern "C" {
 #define CarServer_ChargePortDoorClose_init_default {0}
 #define CarServer_ChargePortDoorOpen_init_default {0}
 #define CarServer_SetCopTempAction_init_default {_CarServer_ClimateState_CopActivationTemp_MIN}
-#define CarServer_VehicleControlSetPinToDriveAction_init_default \
-  { \
-    0, { {NULL}, NULL } \
-  }
+#define CarServer_VehicleControlSetPinToDriveAction_init_default {0, ""}
 #define CarServer_VehicleControlResetPinToDriveAction_init_default {0}
-#define CarServer_ParentalControlsClearPinAction_init_default \
-  { \
-    { \
-      {NULL}, NULL \
-    } \
-  }
+#define CarServer_ParentalControlsClearPinAction_init_default {""}
 #define CarServer_ParentalControlsClearPinAdminAction_init_default {0}
-#define CarServer_ParentalControlsAction_init_default \
-  { \
-    0, { {NULL}, NULL } \
-  }
+#define CarServer_ParentalControlsAction_init_default {0, ""}
 #define CarServer_ParentalControlsEnableSettingsAction_init_default \
   {_CarServer_ParentalControlsEnableSettingsAction_ParentalControlsSetting_E_MIN, 0}
 #define CarServer_ParentalControlsSetSpeedLimitAction_init_default {0}
@@ -935,23 +925,24 @@ extern "C" {
   { \
     0, { CarServer_Void_init_zero } \
   }
-#define CarServer_DrivingClearSpeedLimitPinAction_init_zero \
-  { \
-    { \
-      {NULL}, NULL \
-    } \
-  }
+#define CarServer_DrivingClearSpeedLimitPinAction_init_zero {""}
 #define CarServer_DrivingClearSpeedLimitPinAdminAction_init_zero {0}
 #define CarServer_DrivingSetSpeedLimitAction_init_zero {0}
-#define CarServer_DrivingSpeedLimitAction_init_zero \
-  { \
-    0, { {NULL}, NULL } \
-  }
+#define CarServer_DrivingSpeedLimitAction_init_zero {0, ""}
 #define CarServer_HvacAutoAction_init_zero {0, 0}
 #define CarServer_HvacSeatHeaterActions_init_zero \
   { \
-    { \
-      {NULL}, NULL \
+    0, { \
+      CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_init_zero, \
+          CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_init_zero, \
+          CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_init_zero, \
+          CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_init_zero, \
+          CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_init_zero, \
+          CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_init_zero, \
+          CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_init_zero, \
+          CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_init_zero, \
+          CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_init_zero, \
+          CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_init_zero \
     } \
   }
 #define CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_init_zero \
@@ -960,8 +951,10 @@ extern "C" {
   }
 #define CarServer_HvacSeatCoolerActions_init_zero \
   { \
-    { \
-      {NULL}, NULL \
+    0, { \
+      CarServer_HvacSeatCoolerActions_HvacSeatCoolerAction_init_zero, \
+          CarServer_HvacSeatCoolerActions_HvacSeatCoolerAction_init_zero, \
+          CarServer_HvacSeatCoolerActions_HvacSeatCoolerAction_init_zero \
     } \
   }
 #define CarServer_HvacSeatCoolerActions_HvacSeatCoolerAction_init_zero \
@@ -1003,18 +996,12 @@ extern "C" {
 #define CarServer_VehicleControlResetValetPinAction_init_zero {0}
 #define CarServer_VehicleControlScheduleSoftwareUpdateAction_init_zero {0}
 #define CarServer_VehicleControlSetSentryModeAction_init_zero {0}
-#define CarServer_VehicleControlSetValetModeAction_init_zero \
-  { \
-    0, { {NULL}, NULL } \
-  }
+#define CarServer_VehicleControlSetValetModeAction_init_zero {0, ""}
 #define CarServer_VehicleControlSunroofOpenCloseAction_init_zero \
   { \
     0, {0}, 0, { CarServer_Void_init_zero } \
   }
-#define CarServer_VehicleControlTriggerHomelinkAction_init_zero \
-  { \
-    false, CarServer_LatLong_init_zero, { {NULL}, NULL } \
-  }
+#define CarServer_VehicleControlTriggerHomelinkAction_init_zero {false, CarServer_LatLong_init_zero, ""}
 #define CarServer_VehicleControlWindowAction_init_zero \
   { \
     0, { CarServer_Void_init_zero } \
@@ -1022,8 +1009,9 @@ extern "C" {
 #define CarServer_HvacBioweaponModeAction_init_zero {0, 0}
 #define CarServer_AutoSeatClimateAction_init_zero \
   { \
-    { \
-      {NULL}, NULL \
+    0, { \
+      CarServer_AutoSeatClimateAction_CarSeat_init_zero, CarServer_AutoSeatClimateAction_CarSeat_init_zero, \
+          CarServer_AutoSeatClimateAction_CarSeat_init_zero \
     } \
   }
 #define CarServer_AutoSeatClimateAction_CarSeat_init_zero {0, _CarServer_AutoSeatClimateAction_AutoSeatPosition_E_MIN}
@@ -1047,22 +1035,11 @@ extern "C" {
 #define CarServer_ChargePortDoorClose_init_zero {0}
 #define CarServer_ChargePortDoorOpen_init_zero {0}
 #define CarServer_SetCopTempAction_init_zero {_CarServer_ClimateState_CopActivationTemp_MIN}
-#define CarServer_VehicleControlSetPinToDriveAction_init_zero \
-  { \
-    0, { {NULL}, NULL } \
-  }
+#define CarServer_VehicleControlSetPinToDriveAction_init_zero {0, ""}
 #define CarServer_VehicleControlResetPinToDriveAction_init_zero {0}
-#define CarServer_ParentalControlsClearPinAction_init_zero \
-  { \
-    { \
-      {NULL}, NULL \
-    } \
-  }
+#define CarServer_ParentalControlsClearPinAction_init_zero {""}
 #define CarServer_ParentalControlsClearPinAdminAction_init_zero {0}
-#define CarServer_ParentalControlsAction_init_zero \
-  { \
-    0, { {NULL}, NULL } \
-  }
+#define CarServer_ParentalControlsAction_init_zero {0, ""}
 #define CarServer_ParentalControlsEnableSettingsAction_init_zero \
   {_CarServer_ParentalControlsEnableSettingsAction_ParentalControlsSetting_E_MIN, 0}
 #define CarServer_ParentalControlsSetSpeedLimitAction_init_zero {0}
@@ -1102,7 +1079,6 @@ extern "C" {
 #define CarServer_DrivingSpeedLimitAction_pin_tag 2
 #define CarServer_HvacAutoAction_power_on_tag 1
 #define CarServer_HvacAutoAction_manual_override_tag 2
-#define CarServer_HvacSeatHeaterActions_hvacSeatHeaterAction_tag 1
 #define CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_SEAT_HEATER_UNKNOWN_tag 1
 #define CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_SEAT_HEATER_OFF_tag 2
 #define CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_SEAT_HEATER_LOW_tag 3
@@ -1118,9 +1094,10 @@ extern "C" {
 #define CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_CAR_SEAT_REAR_RIGHT_BACK_tag 13
 #define CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_CAR_SEAT_THIRD_ROW_LEFT_tag 14
 #define CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_CAR_SEAT_THIRD_ROW_RIGHT_tag 15
-#define CarServer_HvacSeatCoolerActions_hvacSeatCoolerAction_tag 1
+#define CarServer_HvacSeatHeaterActions_hvacSeatHeaterAction_tag 1
 #define CarServer_HvacSeatCoolerActions_HvacSeatCoolerAction_seat_cooler_level_tag 1
 #define CarServer_HvacSeatCoolerActions_HvacSeatCoolerAction_seat_position_tag 2
+#define CarServer_HvacSeatCoolerActions_hvacSeatCoolerAction_tag 1
 #define CarServer_HvacSetPreconditioningMaxAction_on_tag 1
 #define CarServer_HvacSetPreconditioningMaxAction_manual_override_tag 2
 #define CarServer_HvacSetPreconditioningMaxAction_manual_override_mode_tag 3
@@ -1182,9 +1159,9 @@ extern "C" {
 #define CarServer_VehicleControlWindowAction_close_tag 4
 #define CarServer_HvacBioweaponModeAction_on_tag 1
 #define CarServer_HvacBioweaponModeAction_manual_override_tag 2
-#define CarServer_AutoSeatClimateAction_carseat_tag 1
 #define CarServer_AutoSeatClimateAction_CarSeat_on_tag 1
 #define CarServer_AutoSeatClimateAction_CarSeat_seat_position_tag 2
+#define CarServer_AutoSeatClimateAction_carseat_tag 1
 #define CarServer_Ping_ping_id_tag 1
 #define CarServer_Response_actionStatus_tag 1
 #define CarServer_Response_vehicleData_tag 2
@@ -1652,8 +1629,8 @@ extern "C" {
 #define CarServer_ChargingStartStopAction_charging_action_start_max_range_MSGTYPE CarServer_Void
 #define CarServer_ChargingStartStopAction_charging_action_stop_MSGTYPE CarServer_Void
 
-#define CarServer_DrivingClearSpeedLimitPinAction_FIELDLIST(X, a) X(a, CALLBACK, SINGULAR, STRING, pin, 1)
-#define CarServer_DrivingClearSpeedLimitPinAction_CALLBACK pb_default_field_callback
+#define CarServer_DrivingClearSpeedLimitPinAction_FIELDLIST(X, a) X(a, STATIC, SINGULAR, STRING, pin, 1)
+#define CarServer_DrivingClearSpeedLimitPinAction_CALLBACK NULL
 #define CarServer_DrivingClearSpeedLimitPinAction_DEFAULT NULL
 
 #define CarServer_DrivingClearSpeedLimitPinAdminAction_FIELDLIST(X, a)
@@ -1667,8 +1644,8 @@ extern "C" {
 
 #define CarServer_DrivingSpeedLimitAction_FIELDLIST(X, a) \
   X(a, STATIC, SINGULAR, BOOL, activate, 1) \
-  X(a, CALLBACK, SINGULAR, STRING, pin, 2)
-#define CarServer_DrivingSpeedLimitAction_CALLBACK pb_default_field_callback
+  X(a, STATIC, SINGULAR, STRING, pin, 2)
+#define CarServer_DrivingSpeedLimitAction_CALLBACK NULL
 #define CarServer_DrivingSpeedLimitAction_DEFAULT NULL
 
 #define CarServer_HvacAutoAction_FIELDLIST(X, a) \
@@ -1677,8 +1654,8 @@ extern "C" {
 #define CarServer_HvacAutoAction_CALLBACK NULL
 #define CarServer_HvacAutoAction_DEFAULT NULL
 
-#define CarServer_HvacSeatHeaterActions_FIELDLIST(X, a) X(a, CALLBACK, REPEATED, MESSAGE, hvacSeatHeaterAction, 1)
-#define CarServer_HvacSeatHeaterActions_CALLBACK pb_default_field_callback
+#define CarServer_HvacSeatHeaterActions_FIELDLIST(X, a) X(a, STATIC, REPEATED, MESSAGE, hvacSeatHeaterAction, 1)
+#define CarServer_HvacSeatHeaterActions_CALLBACK NULL
 #define CarServer_HvacSeatHeaterActions_DEFAULT NULL
 #define CarServer_HvacSeatHeaterActions_hvacSeatHeaterAction_MSGTYPE \
   CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction
@@ -1722,8 +1699,8 @@ extern "C" {
 #define CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_seat_position_CAR_SEAT_THIRD_ROW_RIGHT_MSGTYPE \
   CarServer_Void
 
-#define CarServer_HvacSeatCoolerActions_FIELDLIST(X, a) X(a, CALLBACK, REPEATED, MESSAGE, hvacSeatCoolerAction, 1)
-#define CarServer_HvacSeatCoolerActions_CALLBACK pb_default_field_callback
+#define CarServer_HvacSeatCoolerActions_FIELDLIST(X, a) X(a, STATIC, REPEATED, MESSAGE, hvacSeatCoolerAction, 1)
+#define CarServer_HvacSeatCoolerActions_CALLBACK NULL
 #define CarServer_HvacSeatCoolerActions_DEFAULT NULL
 #define CarServer_HvacSeatCoolerActions_hvacSeatCoolerAction_MSGTYPE \
   CarServer_HvacSeatCoolerActions_HvacSeatCoolerAction
@@ -1882,8 +1859,8 @@ extern "C" {
 
 #define CarServer_VehicleControlSetValetModeAction_FIELDLIST(X, a) \
   X(a, STATIC, SINGULAR, BOOL, on, 1) \
-  X(a, CALLBACK, SINGULAR, STRING, password, 2)
-#define CarServer_VehicleControlSetValetModeAction_CALLBACK pb_default_field_callback
+  X(a, STATIC, SINGULAR, STRING, password, 2)
+#define CarServer_VehicleControlSetValetModeAction_CALLBACK NULL
 #define CarServer_VehicleControlSetValetModeAction_DEFAULT NULL
 
 #define CarServer_VehicleControlSunroofOpenCloseAction_FIELDLIST(X, a) \
@@ -1900,8 +1877,8 @@ extern "C" {
 
 #define CarServer_VehicleControlTriggerHomelinkAction_FIELDLIST(X, a) \
   X(a, STATIC, OPTIONAL, MESSAGE, location, 1) \
-  X(a, CALLBACK, SINGULAR, STRING, token, 2)
-#define CarServer_VehicleControlTriggerHomelinkAction_CALLBACK pb_default_field_callback
+  X(a, STATIC, SINGULAR, STRING, token, 2)
+#define CarServer_VehicleControlTriggerHomelinkAction_CALLBACK NULL
 #define CarServer_VehicleControlTriggerHomelinkAction_DEFAULT NULL
 #define CarServer_VehicleControlTriggerHomelinkAction_location_MSGTYPE CarServer_LatLong
 
@@ -1921,8 +1898,8 @@ extern "C" {
 #define CarServer_HvacBioweaponModeAction_CALLBACK NULL
 #define CarServer_HvacBioweaponModeAction_DEFAULT NULL
 
-#define CarServer_AutoSeatClimateAction_FIELDLIST(X, a) X(a, CALLBACK, REPEATED, MESSAGE, carseat, 1)
-#define CarServer_AutoSeatClimateAction_CALLBACK pb_default_field_callback
+#define CarServer_AutoSeatClimateAction_FIELDLIST(X, a) X(a, STATIC, REPEATED, MESSAGE, carseat, 1)
+#define CarServer_AutoSeatClimateAction_CALLBACK NULL
 #define CarServer_AutoSeatClimateAction_DEFAULT NULL
 #define CarServer_AutoSeatClimateAction_carseat_MSGTYPE CarServer_AutoSeatClimateAction_CarSeat
 
@@ -2011,8 +1988,8 @@ extern "C" {
 
 #define CarServer_VehicleControlSetPinToDriveAction_FIELDLIST(X, a) \
   X(a, STATIC, SINGULAR, BOOL, on, 1) \
-  X(a, CALLBACK, SINGULAR, STRING, password, 2)
-#define CarServer_VehicleControlSetPinToDriveAction_CALLBACK pb_default_field_callback
+  X(a, STATIC, SINGULAR, STRING, password, 2)
+#define CarServer_VehicleControlSetPinToDriveAction_CALLBACK NULL
 #define CarServer_VehicleControlSetPinToDriveAction_DEFAULT NULL
 
 #define CarServer_VehicleControlResetPinToDriveAction_FIELDLIST(X, a)
@@ -2020,8 +1997,8 @@ extern "C" {
 #define CarServer_VehicleControlResetPinToDriveAction_CALLBACK NULL
 #define CarServer_VehicleControlResetPinToDriveAction_DEFAULT NULL
 
-#define CarServer_ParentalControlsClearPinAction_FIELDLIST(X, a) X(a, CALLBACK, SINGULAR, STRING, pin, 1)
-#define CarServer_ParentalControlsClearPinAction_CALLBACK pb_default_field_callback
+#define CarServer_ParentalControlsClearPinAction_FIELDLIST(X, a) X(a, STATIC, SINGULAR, STRING, pin, 1)
+#define CarServer_ParentalControlsClearPinAction_CALLBACK NULL
 #define CarServer_ParentalControlsClearPinAction_DEFAULT NULL
 
 #define CarServer_ParentalControlsClearPinAdminAction_FIELDLIST(X, a)
@@ -2031,8 +2008,8 @@ extern "C" {
 
 #define CarServer_ParentalControlsAction_FIELDLIST(X, a) \
   X(a, STATIC, SINGULAR, BOOL, activate, 1) \
-  X(a, CALLBACK, SINGULAR, STRING, pin, 2)
-#define CarServer_ParentalControlsAction_CALLBACK pb_default_field_callback
+  X(a, STATIC, SINGULAR, STRING, pin, 2)
+#define CarServer_ParentalControlsAction_CALLBACK NULL
 #define CarServer_ParentalControlsAction_DEFAULT NULL
 
 #define CarServer_ParentalControlsEnableSettingsAction_FIELDLIST(X, a) \
@@ -2239,32 +2216,25 @@ extern const pb_msgdesc_t CarServer_SetKeepAccessoryPowerModeAction_msg;
 /* CarServer_EraseUserDataAction_size depends on runtime parameters */
 /* CarServer_Response_size depends on runtime parameters */
 /* CarServer_EncryptedData_size depends on runtime parameters */
-/* CarServer_DrivingClearSpeedLimitPinAction_size depends on runtime parameters */
-/* CarServer_DrivingSpeedLimitAction_size depends on runtime parameters */
-/* CarServer_HvacSeatHeaterActions_size depends on runtime parameters */
-/* CarServer_HvacSeatCoolerActions_size depends on runtime parameters */
 /* CarServer_HvacSetPreconditioningMaxAction_size depends on runtime parameters */
 /* CarServer_HvacTemperatureAdjustmentAction_size depends on runtime parameters */
 /* CarServer_NearbyChargingSites_size depends on runtime parameters */
 /* CarServer_Superchargers_size depends on runtime parameters */
-/* CarServer_VehicleControlSetValetModeAction_size depends on runtime parameters */
-/* CarServer_VehicleControlTriggerHomelinkAction_size depends on runtime parameters */
-/* CarServer_AutoSeatClimateAction_size depends on runtime parameters */
 /* CarServer_SetVehicleNameAction_size depends on runtime parameters */
-/* CarServer_VehicleControlSetPinToDriveAction_size depends on runtime parameters */
-/* CarServer_ParentalControlsClearPinAction_size depends on runtime parameters */
-/* CarServer_ParentalControlsAction_size depends on runtime parameters */
 #define CARSERVER_CAR_SERVER_PB_H_MAX_SIZE CarServer_ActionStatus_size
 #define CarServer_ActionStatus_size 105
 #define CarServer_AutoSeatClimateAction_CarSeat_size 4
+#define CarServer_AutoSeatClimateAction_size 18
 #define CarServer_BatchRemoveChargeSchedulesAction_size 6
 #define CarServer_BatchRemovePreconditionSchedulesAction_size 6
 #define CarServer_ChargePortDoorClose_size 0
 #define CarServer_ChargePortDoorOpen_size 0
 #define CarServer_ChargingSetLimitAction_size 11
 #define CarServer_ChargingStartStopAction_size 2
+#define CarServer_DrivingClearSpeedLimitPinAction_size 17
 #define CarServer_DrivingClearSpeedLimitPinAdminAction_size 0
 #define CarServer_DrivingSetSpeedLimitAction_size 9
+#define CarServer_DrivingSpeedLimitAction_size 19
 #define CarServer_GetChargeScheduleState_size 0
 #define CarServer_GetChargeState_size 0
 #define CarServer_GetClimateState_size 0
@@ -2283,7 +2253,9 @@ extern const pb_msgdesc_t CarServer_SetKeepAccessoryPowerModeAction_msg;
 #define CarServer_HvacBioweaponModeAction_size 4
 #define CarServer_HvacClimateKeeperAction_size 4
 #define CarServer_HvacSeatCoolerActions_HvacSeatCoolerAction_size 4
+#define CarServer_HvacSeatCoolerActions_size 18
 #define CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_size 4
+#define CarServer_HvacSeatHeaterActions_size 60
 #define CarServer_HvacSteeringWheelHeaterAction_size 2
 #define CarServer_HvacTemperatureAdjustmentAction_HvacTemperatureZone_size 2
 #define CarServer_HvacTemperatureAdjustmentAction_Temperature_size 2
@@ -2293,6 +2265,8 @@ extern const pb_msgdesc_t CarServer_SetKeepAccessoryPowerModeAction_msg;
 #define CarServer_MediaPreviousFavorite_size 0
 #define CarServer_MediaPreviousTrack_size 0
 #define CarServer_MediaUpdateVolume_size 6
+#define CarServer_ParentalControlsAction_size 19
+#define CarServer_ParentalControlsClearPinAction_size 17
 #define CarServer_ParentalControlsClearPinAdminAction_size 0
 #define CarServer_ParentalControlsEnableSettingsAction_size 4
 #define CarServer_ParentalControlsSetSpeedLimitAction_size 9
@@ -2314,8 +2288,11 @@ extern const pb_msgdesc_t CarServer_SetKeepAccessoryPowerModeAction_msg;
 #define CarServer_VehicleControlResetPinToDriveAdminAction_size 0
 #define CarServer_VehicleControlResetValetPinAction_size 0
 #define CarServer_VehicleControlScheduleSoftwareUpdateAction_size 11
+#define CarServer_VehicleControlSetPinToDriveAction_size 19
 #define CarServer_VehicleControlSetSentryModeAction_size 2
+#define CarServer_VehicleControlSetValetModeAction_size 19
 #define CarServer_VehicleControlSunroofOpenCloseAction_size 13
+#define CarServer_VehicleControlTriggerHomelinkAction_size 45
 #define CarServer_VehicleControlWindowAction_size 2
 
 #ifdef __cplusplus

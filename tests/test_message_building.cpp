@@ -356,7 +356,9 @@ INSTANTIATE_TEST_SUITE_P(
         std::make_pair("drivingClearSpeedLimitPinAdminAction",
                        CarServer_VehicleAction_drivingClearSpeedLimitPinAdminAction_tag),
         std::make_pair("vehicleControlResetPinToDriveAdminAction",
-                       CarServer_VehicleAction_vehicleControlResetPinToDriveAdminAction_tag)),
+                       CarServer_VehicleAction_vehicleControlResetPinToDriveAdminAction_tag),
+        std::make_pair("parentalControlsClearPinAdminAction",
+                       CarServer_VehicleAction_parentalControlsClearPinAdminAction_tag)),
     [](const ::testing::TestParamInfo<VehicleActionSimpleTest::ParamType> &info) { return info.param.first; });
 
 // Test boolean vehicle actions
@@ -553,4 +555,247 @@ TEST_F(MessageBuildingTest, BuildSetCabinOverheatProtectionViaBuilder) {
       buffer, &length, CarServer_VehicleAction_setCabinOverheatProtectionAction_tag, &cop_action);
   EXPECT_EQ(result, TeslaBLE_Status_E_OK) << "Building set cabin overheat protection via builder should succeed";
   EXPECT_GT(length, 0) << "Message should have non-zero length";
+}
+
+// ============================================================================
+// Newly added command builders: seat comfort, sunroof/homelink, valet &
+// driving speed limits, and parental controls.
+// ============================================================================
+
+TEST_F(MessageBuildingTest, HvacSeatHeaterAction) {
+  pb_byte_t buffer[UniversalMessage_RoutableMessage_size];
+  size_t length = 0;
+
+  CarServer_HvacSeatHeaterActions seat = CarServer_HvacSeatHeaterActions_init_default;
+  seat.hvacSeatHeaterAction_count = 1;
+  seat.hvacSeatHeaterAction[0].which_seat_heater_level =
+      CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_SEAT_HEATER_HIGH_tag;
+  seat.hvacSeatHeaterAction[0].seat_heater_level.SEAT_HEATER_HIGH = CarServer_Void_init_default;
+  seat.hvacSeatHeaterAction[0].which_seat_position =
+      CarServer_HvacSeatHeaterActions_HvacSeatHeaterAction_CAR_SEAT_FRONT_LEFT_tag;
+  seat.hvacSeatHeaterAction[0].seat_position.CAR_SEAT_FRONT_LEFT = CarServer_Void_init_default;
+
+  int result = client->build_car_server_vehicle_action_message(
+      buffer, &length, CarServer_VehicleAction_hvacSeatHeaterActions_tag, &seat);
+  EXPECT_EQ(result, TeslaBLE_Status_E_OK) << "Building seat heater action should succeed";
+  EXPECT_GT(length, 0) << "Message should have non-zero length";
+  EXPECT_LE(length, sizeof(buffer)) << "Message should fit in buffer";
+}
+
+TEST_F(MessageBuildingTest, HvacSeatCoolerAction) {
+  pb_byte_t buffer[UniversalMessage_RoutableMessage_size];
+  size_t length = 0;
+
+  CarServer_HvacSeatCoolerActions cool = CarServer_HvacSeatCoolerActions_init_default;
+  cool.hvacSeatCoolerAction_count = 1;
+  cool.hvacSeatCoolerAction[0].seat_cooler_level =
+      CarServer_HvacSeatCoolerActions_HvacSeatCoolerLevel_E_HvacSeatCoolerLevel_High;
+  cool.hvacSeatCoolerAction[0].seat_position =
+      CarServer_HvacSeatCoolerActions_HvacSeatCoolerPosition_E_HvacSeatCoolerPosition_FrontLeft;
+
+  int result = client->build_car_server_vehicle_action_message(
+      buffer, &length, CarServer_VehicleAction_hvacSeatCoolerActions_tag, &cool);
+  EXPECT_EQ(result, TeslaBLE_Status_E_OK) << "Building seat cooler action should succeed";
+  EXPECT_GT(length, 0) << "Message should have non-zero length";
+}
+
+TEST_F(MessageBuildingTest, AutoSeatClimateAction) {
+  pb_byte_t buffer[UniversalMessage_RoutableMessage_size];
+  size_t length = 0;
+
+  CarServer_AutoSeatClimateAction autoseat = CarServer_AutoSeatClimateAction_init_default;
+  autoseat.carseat_count = 1;
+  autoseat.carseat[0].on = true;
+  autoseat.carseat[0].seat_position = CarServer_AutoSeatClimateAction_AutoSeatPosition_E_AutoSeatPosition_FrontLeft;
+
+  int result = client->build_car_server_vehicle_action_message(
+      buffer, &length, CarServer_VehicleAction_autoSeatClimateAction_tag, &autoseat);
+  EXPECT_EQ(result, TeslaBLE_Status_E_OK) << "Building auto seat climate action should succeed";
+  EXPECT_GT(length, 0) << "Message should have non-zero length";
+}
+
+TEST_F(MessageBuildingTest, SunroofVentCloseOpen) {
+  pb_byte_t buffer[UniversalMessage_RoutableMessage_size];
+  size_t length = 0;
+
+  for (int32_t action_code : {0, 1, 2}) {
+    length = 0;
+    int result = client->build_car_server_vehicle_action_message(
+        buffer, &length, CarServer_VehicleAction_vehicleControlSunroofOpenCloseAction_tag, &action_code);
+    EXPECT_EQ(result, TeslaBLE_Status_E_OK) << "Sunroof action code " << action_code << " should succeed";
+    EXPECT_GT(length, 0) << "Message should have non-zero length for sunroof code " << action_code;
+  }
+}
+
+TEST_F(MessageBuildingTest, SunroofInvalidActionFails) {
+  pb_byte_t buffer[UniversalMessage_RoutableMessage_size];
+  size_t length = 0;
+
+  int32_t invalid = 5;
+  int result = client->build_car_server_vehicle_action_message(
+      buffer, &length, CarServer_VehicleAction_vehicleControlSunroofOpenCloseAction_tag, &invalid);
+  EXPECT_NE(result, TeslaBLE_Status_E_OK) << "Invalid sunroof action code should fail";
+}
+
+TEST_F(MessageBuildingTest, TriggerHomelink) {
+  pb_byte_t buffer[UniversalMessage_RoutableMessage_size];
+  size_t length = 0;
+
+  CarServer_VehicleControlTriggerHomelinkAction homelink = CarServer_VehicleControlTriggerHomelinkAction_init_default;
+  homelink.has_location = true;
+  homelink.location.latitude = 37.7749f;
+  homelink.location.longitude = -122.4194f;
+  std::strncpy(homelink.token, "homelink-token", sizeof(homelink.token) - 1);
+
+  int result = client->build_car_server_vehicle_action_message(
+      buffer, &length, CarServer_VehicleAction_vehicleControlTriggerHomelinkAction_tag, &homelink);
+  EXPECT_EQ(result, TeslaBLE_Status_E_OK) << "Building homelink trigger should succeed";
+  EXPECT_GT(length, 0) << "Message should have non-zero length";
+}
+
+TEST_F(MessageBuildingTest, SetValetMode) {
+  pb_byte_t buffer[UniversalMessage_RoutableMessage_size];
+  size_t length = 0;
+
+  CarServer_VehicleControlSetValetModeAction valet = CarServer_VehicleControlSetValetModeAction_init_default;
+  valet.on = true;
+  std::strncpy(valet.password, "1234", sizeof(valet.password) - 1);
+
+  int result = client->build_car_server_vehicle_action_message(
+      buffer, &length, CarServer_VehicleAction_vehicleControlSetValetModeAction_tag, &valet);
+  EXPECT_EQ(result, TeslaBLE_Status_E_OK) << "Building valet mode should succeed";
+  EXPECT_GT(length, 0) << "Message should have non-zero length";
+}
+
+TEST_F(MessageBuildingTest, SetPinToDrive) {
+  pb_byte_t buffer[UniversalMessage_RoutableMessage_size];
+  size_t length = 0;
+
+  CarServer_VehicleControlSetPinToDriveAction pin = CarServer_VehicleControlSetPinToDriveAction_init_default;
+  pin.on = true;
+  std::strncpy(pin.password, "4321", sizeof(pin.password) - 1);
+
+  int result = client->build_car_server_vehicle_action_message(
+      buffer, &length, CarServer_VehicleAction_vehicleControlSetPinToDriveAction_tag, &pin);
+  EXPECT_EQ(result, TeslaBLE_Status_E_OK) << "Building PIN to drive should succeed";
+  EXPECT_GT(length, 0) << "Message should have non-zero length";
+}
+
+TEST_F(MessageBuildingTest, DrivingSetSpeedLimit) {
+  pb_byte_t buffer[UniversalMessage_RoutableMessage_size];
+  size_t length = 0;
+
+  double limit_mph = 65.0;
+  int result = client->build_car_server_vehicle_action_message(
+      buffer, &length, CarServer_VehicleAction_drivingSetSpeedLimitAction_tag, &limit_mph);
+  EXPECT_EQ(result, TeslaBLE_Status_E_OK) << "Building set speed limit should succeed";
+  EXPECT_GT(length, 0) << "Message should have non-zero length";
+}
+
+TEST_F(MessageBuildingTest, DrivingSpeedLimitActivate) {
+  pb_byte_t buffer[UniversalMessage_RoutableMessage_size];
+  size_t length = 0;
+
+  CarServer_DrivingSpeedLimitAction speed = CarServer_DrivingSpeedLimitAction_init_default;
+  speed.activate = true;
+  std::strncpy(speed.pin, "1234", sizeof(speed.pin) - 1);
+
+  int result = client->build_car_server_vehicle_action_message(
+      buffer, &length, CarServer_VehicleAction_drivingSpeedLimitAction_tag, &speed);
+  EXPECT_EQ(result, TeslaBLE_Status_E_OK) << "Building speed limit activate should succeed";
+  EXPECT_GT(length, 0) << "Message should have non-zero length";
+}
+
+TEST_F(MessageBuildingTest, DrivingClearSpeedLimitPin) {
+  pb_byte_t buffer[UniversalMessage_RoutableMessage_size];
+  size_t length = 0;
+
+  CarServer_DrivingClearSpeedLimitPinAction clear = CarServer_DrivingClearSpeedLimitPinAction_init_default;
+  std::strncpy(clear.pin, "1234", sizeof(clear.pin) - 1);
+
+  int result = client->build_car_server_vehicle_action_message(
+      buffer, &length, CarServer_VehicleAction_drivingClearSpeedLimitPinAction_tag, &clear);
+  EXPECT_EQ(result, TeslaBLE_Status_E_OK) << "Building clear speed limit PIN should succeed";
+  EXPECT_GT(length, 0) << "Message should have non-zero length";
+}
+
+TEST_F(MessageBuildingTest, ParentalControlsActivate) {
+  pb_byte_t buffer[UniversalMessage_RoutableMessage_size];
+  size_t length = 0;
+
+  CarServer_ParentalControlsAction pc = CarServer_ParentalControlsAction_init_default;
+  pc.activate = true;
+  std::strncpy(pc.pin, "1234", sizeof(pc.pin) - 1);
+
+  int result = client->build_car_server_vehicle_action_message(buffer, &length,
+                                                               CarServer_VehicleAction_parentalControlsAction_tag, &pc);
+  EXPECT_EQ(result, TeslaBLE_Status_E_OK) << "Building parental controls activate should succeed";
+  EXPECT_GT(length, 0) << "Message should have non-zero length";
+}
+
+TEST_F(MessageBuildingTest, ParentalControlsEnableSetting) {
+  pb_byte_t buffer[UniversalMessage_RoutableMessage_size];
+  size_t length = 0;
+
+  CarServer_ParentalControlsEnableSettingsAction settings = CarServer_ParentalControlsEnableSettingsAction_init_default;
+  settings.setting = CarServer_ParentalControlsEnableSettingsAction_ParentalControlsSetting_E_SpeedLimit;
+  settings.enable = true;
+
+  int result = client->build_car_server_vehicle_action_message(
+      buffer, &length, CarServer_VehicleAction_parentalControlsEnableSettingsAction_tag, &settings);
+  EXPECT_EQ(result, TeslaBLE_Status_E_OK) << "Building parental controls enable setting should succeed";
+  EXPECT_GT(length, 0) << "Message should have non-zero length";
+}
+
+TEST_F(MessageBuildingTest, ParentalControlsSetSpeedLimit) {
+  pb_byte_t buffer[UniversalMessage_RoutableMessage_size];
+  size_t length = 0;
+
+  double limit_mph = 50.0;
+  int result = client->build_car_server_vehicle_action_message(
+      buffer, &length, CarServer_VehicleAction_parentalControlsSetSpeedLimitAction_tag, &limit_mph);
+  EXPECT_EQ(result, TeslaBLE_Status_E_OK) << "Building parental controls set speed limit should succeed";
+  EXPECT_GT(length, 0) << "Message should have non-zero length";
+}
+
+TEST_F(MessageBuildingTest, ParentalControlsClearPin) {
+  pb_byte_t buffer[UniversalMessage_RoutableMessage_size];
+  size_t length = 0;
+
+  CarServer_ParentalControlsClearPinAction clear = CarServer_ParentalControlsClearPinAction_init_default;
+  std::strncpy(clear.pin, "1234", sizeof(clear.pin) - 1);
+
+  int result = client->build_car_server_vehicle_action_message(
+      buffer, &length, CarServer_VehicleAction_parentalControlsClearPinAction_tag, &clear);
+  EXPECT_EQ(result, TeslaBLE_Status_E_OK) << "Building parental controls clear PIN should succeed";
+  EXPECT_GT(length, 0) << "Message should have non-zero length";
+}
+
+TEST_F(MessageBuildingTest, NewCommandBuildersRejectNullData) {
+  pb_byte_t buffer[UniversalMessage_RoutableMessage_size];
+  size_t length = 0;
+
+  const int32_t tags_requiring_data[] = {
+      CarServer_VehicleAction_hvacSeatHeaterActions_tag,
+      CarServer_VehicleAction_hvacSeatCoolerActions_tag,
+      CarServer_VehicleAction_autoSeatClimateAction_tag,
+      CarServer_VehicleAction_vehicleControlSunroofOpenCloseAction_tag,
+      CarServer_VehicleAction_vehicleControlTriggerHomelinkAction_tag,
+      CarServer_VehicleAction_vehicleControlSetValetModeAction_tag,
+      CarServer_VehicleAction_vehicleControlSetPinToDriveAction_tag,
+      CarServer_VehicleAction_drivingSetSpeedLimitAction_tag,
+      CarServer_VehicleAction_drivingSpeedLimitAction_tag,
+      CarServer_VehicleAction_drivingClearSpeedLimitPinAction_tag,
+      CarServer_VehicleAction_parentalControlsAction_tag,
+      CarServer_VehicleAction_parentalControlsEnableSettingsAction_tag,
+      CarServer_VehicleAction_parentalControlsSetSpeedLimitAction_tag,
+      CarServer_VehicleAction_parentalControlsClearPinAction_tag,
+  };
+
+  for (int32_t tag : tags_requiring_data) {
+    length = 0;
+    int result = client->build_car_server_vehicle_action_message(buffer, &length, tag, nullptr);
+    EXPECT_EQ(result, TeslaBLE_Status_E_ERROR_INVALID_PARAMS)
+        << "Builder for tag " << tag << " should reject null data";
+  }
 }

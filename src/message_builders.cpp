@@ -38,6 +38,21 @@ static int build_vehicle_control_reset_valet_pin(CarServer_VehicleAction &action
 static int build_vehicle_control_reset_pin_to_drive(CarServer_VehicleAction &action, const void *data);
 static int build_driving_clear_speed_limit_pin_admin(CarServer_VehicleAction &action, const void *data);
 static int build_vehicle_control_reset_pin_to_drive_admin(CarServer_VehicleAction &action, const void *data);
+static int build_hvac_seat_heater(CarServer_VehicleAction &action, const void *data);
+static int build_hvac_seat_cooler(CarServer_VehicleAction &action, const void *data);
+static int build_auto_seat_climate(CarServer_VehicleAction &action, const void *data);
+static int build_vehicle_control_sunroof(CarServer_VehicleAction &action, const void *data);
+static int build_vehicle_control_trigger_homelink(CarServer_VehicleAction &action, const void *data);
+static int build_vehicle_control_set_valet_mode(CarServer_VehicleAction &action, const void *data);
+static int build_vehicle_control_set_pin_to_drive(CarServer_VehicleAction &action, const void *data);
+static int build_driving_set_speed_limit(CarServer_VehicleAction &action, const void *data);
+static int build_driving_speed_limit(CarServer_VehicleAction &action, const void *data);
+static int build_driving_clear_speed_limit_pin(CarServer_VehicleAction &action, const void *data);
+static int build_parental_controls(CarServer_VehicleAction &action, const void *data);
+static int build_parental_controls_enable_settings(CarServer_VehicleAction &action, const void *data);
+static int build_parental_controls_set_speed_limit(CarServer_VehicleAction &action, const void *data);
+static int build_parental_controls_clear_pin(CarServer_VehicleAction &action, const void *data);
+static int build_parental_controls_clear_pin_admin(CarServer_VehicleAction &action, const void *data);
 
 namespace {
 template<typename T> const T *require_data(const void *data, const char *message) {
@@ -82,7 +97,22 @@ const std::unordered_map<pb_size_t, VehicleActionBuilder::BuilderFunction> &Vehi
       {CarServer_VehicleAction_hvacBioweaponModeAction_tag, build_hvac_bioweapon_mode},
       {CarServer_VehicleAction_vehicleControlScheduleSoftwareUpdateAction_tag,
        build_vehicle_control_schedule_software_update},
-      {CarServer_VehicleAction_setCabinOverheatProtectionAction_tag, build_set_cabin_overheat_protection}};
+      {CarServer_VehicleAction_setCabinOverheatProtectionAction_tag, build_set_cabin_overheat_protection},
+      {CarServer_VehicleAction_hvacSeatHeaterActions_tag, build_hvac_seat_heater},
+      {CarServer_VehicleAction_hvacSeatCoolerActions_tag, build_hvac_seat_cooler},
+      {CarServer_VehicleAction_autoSeatClimateAction_tag, build_auto_seat_climate},
+      {CarServer_VehicleAction_vehicleControlSunroofOpenCloseAction_tag, build_vehicle_control_sunroof},
+      {CarServer_VehicleAction_vehicleControlTriggerHomelinkAction_tag, build_vehicle_control_trigger_homelink},
+      {CarServer_VehicleAction_vehicleControlSetValetModeAction_tag, build_vehicle_control_set_valet_mode},
+      {CarServer_VehicleAction_vehicleControlSetPinToDriveAction_tag, build_vehicle_control_set_pin_to_drive},
+      {CarServer_VehicleAction_drivingSetSpeedLimitAction_tag, build_driving_set_speed_limit},
+      {CarServer_VehicleAction_drivingSpeedLimitAction_tag, build_driving_speed_limit},
+      {CarServer_VehicleAction_drivingClearSpeedLimitPinAction_tag, build_driving_clear_speed_limit_pin},
+      {CarServer_VehicleAction_parentalControlsAction_tag, build_parental_controls},
+      {CarServer_VehicleAction_parentalControlsEnableSettingsAction_tag, build_parental_controls_enable_settings},
+      {CarServer_VehicleAction_parentalControlsSetSpeedLimitAction_tag, build_parental_controls_set_speed_limit},
+      {CarServer_VehicleAction_parentalControlsClearPinAction_tag, build_parental_controls_clear_pin},
+      {CarServer_VehicleAction_parentalControlsClearPinAdminAction_tag, build_parental_controls_clear_pin_admin}};
   return BUILDERS;
 }
 
@@ -386,6 +416,203 @@ int VehicleActionBuilder::build_set_cabin_overheat_protection(CarServer_VehicleA
   }
 
   action.vehicle_action_msg.setCabinOverheatProtectionAction = *cop_data;
+  return TeslaBLE_Status_E_OK;
+}
+
+// --- Seat comfort ---
+
+int VehicleActionBuilder::build_hvac_seat_heater(CarServer_VehicleAction &action, const void *data) {
+  const CarServer_HvacSeatHeaterActions *seat_data = require_data<CarServer_HvacSeatHeaterActions>(
+      data, "Seat heater action requires CarServer_HvacSeatHeaterActions data");
+  if (!seat_data) {
+    return TeslaBLE_Status_E_ERROR_INVALID_PARAMS;
+  }
+
+  action.vehicle_action_msg.hvacSeatHeaterActions = *seat_data;
+  return TeslaBLE_Status_E_OK;
+}
+
+int VehicleActionBuilder::build_hvac_seat_cooler(CarServer_VehicleAction &action, const void *data) {
+  const CarServer_HvacSeatCoolerActions *seat_data = require_data<CarServer_HvacSeatCoolerActions>(
+      data, "Seat cooler action requires CarServer_HvacSeatCoolerActions data");
+  if (!seat_data) {
+    return TeslaBLE_Status_E_ERROR_INVALID_PARAMS;
+  }
+
+  action.vehicle_action_msg.hvacSeatCoolerActions = *seat_data;
+  return TeslaBLE_Status_E_OK;
+}
+
+int VehicleActionBuilder::build_auto_seat_climate(CarServer_VehicleAction &action, const void *data) {
+  const CarServer_AutoSeatClimateAction *seat_data = require_data<CarServer_AutoSeatClimateAction>(
+      data, "Auto seat climate action requires CarServer_AutoSeatClimateAction data");
+  if (!seat_data) {
+    return TeslaBLE_Status_E_ERROR_INVALID_PARAMS;
+  }
+
+  action.vehicle_action_msg.autoSeatClimateAction = *seat_data;
+  return TeslaBLE_Status_E_OK;
+}
+
+// --- Openings & Homelink ---
+
+int VehicleActionBuilder::build_vehicle_control_sunroof(CarServer_VehicleAction &action, const void *data) {
+  const int32_t *sunroof_action_ptr =
+      require_data<int32_t>(data, "Sunroof action requires int32_t data (0=vent, 1=close, 2=open)");
+  if (!sunroof_action_ptr) {
+    return TeslaBLE_Status_E_ERROR_INVALID_PARAMS;
+  }
+
+  action.vehicle_action_msg.vehicleControlSunroofOpenCloseAction =
+      CarServer_VehicleControlSunroofOpenCloseAction_init_default;
+
+  switch (*sunroof_action_ptr) {
+    case 0:
+      action.vehicle_action_msg.vehicleControlSunroofOpenCloseAction.which_action =
+          CarServer_VehicleControlSunroofOpenCloseAction_vent_tag;
+      action.vehicle_action_msg.vehicleControlSunroofOpenCloseAction.action.vent = CarServer_Void_init_default;
+      break;
+    case 1:
+      action.vehicle_action_msg.vehicleControlSunroofOpenCloseAction.which_action =
+          CarServer_VehicleControlSunroofOpenCloseAction_close_tag;
+      action.vehicle_action_msg.vehicleControlSunroofOpenCloseAction.action.close = CarServer_Void_init_default;
+      break;
+    case 2:
+      action.vehicle_action_msg.vehicleControlSunroofOpenCloseAction.which_action =
+          CarServer_VehicleControlSunroofOpenCloseAction_open_tag;
+      action.vehicle_action_msg.vehicleControlSunroofOpenCloseAction.action.open = CarServer_Void_init_default;
+      break;
+    default:
+      LOG_ERROR("Invalid sunroof action: %d (must be 0=vent, 1=close, 2=open)", *sunroof_action_ptr);
+      return TeslaBLE_Status_E_ERROR_INVALID_PARAMS;
+  }
+
+  return TeslaBLE_Status_E_OK;
+}
+
+int VehicleActionBuilder::build_vehicle_control_trigger_homelink(CarServer_VehicleAction &action, const void *data) {
+  const CarServer_VehicleControlTriggerHomelinkAction *homelink_data =
+      require_data<CarServer_VehicleControlTriggerHomelinkAction>(
+          data, "Homelink action requires CarServer_VehicleControlTriggerHomelinkAction data");
+  if (!homelink_data) {
+    return TeslaBLE_Status_E_ERROR_INVALID_PARAMS;
+  }
+
+  action.vehicle_action_msg.vehicleControlTriggerHomelinkAction = *homelink_data;
+  return TeslaBLE_Status_E_OK;
+}
+
+// --- Valet & driving speed limits ---
+
+int VehicleActionBuilder::build_vehicle_control_set_valet_mode(CarServer_VehicleAction &action, const void *data) {
+  const CarServer_VehicleControlSetValetModeAction *valet_data =
+      require_data<CarServer_VehicleControlSetValetModeAction>(
+          data, "Valet mode action requires CarServer_VehicleControlSetValetModeAction data");
+  if (!valet_data) {
+    return TeslaBLE_Status_E_ERROR_INVALID_PARAMS;
+  }
+
+  action.vehicle_action_msg.vehicleControlSetValetModeAction = *valet_data;
+  return TeslaBLE_Status_E_OK;
+}
+
+int VehicleActionBuilder::build_vehicle_control_set_pin_to_drive(CarServer_VehicleAction &action, const void *data) {
+  const CarServer_VehicleControlSetPinToDriveAction *pin_data =
+      require_data<CarServer_VehicleControlSetPinToDriveAction>(
+          data, "PIN to drive action requires CarServer_VehicleControlSetPinToDriveAction data");
+  if (!pin_data) {
+    return TeslaBLE_Status_E_ERROR_INVALID_PARAMS;
+  }
+
+  action.vehicle_action_msg.vehicleControlSetPinToDriveAction = *pin_data;
+  return TeslaBLE_Status_E_OK;
+}
+
+int VehicleActionBuilder::build_driving_set_speed_limit(CarServer_VehicleAction &action, const void *data) {
+  const double *limit_mph_ptr = require_data<double>(data, "Set speed limit action requires double data (mph)");
+  if (!limit_mph_ptr) {
+    return TeslaBLE_Status_E_ERROR_INVALID_PARAMS;
+  }
+
+  action.vehicle_action_msg.drivingSetSpeedLimitAction = CarServer_DrivingSetSpeedLimitAction_init_default;
+  action.vehicle_action_msg.drivingSetSpeedLimitAction.limit_mph = *limit_mph_ptr;
+  return TeslaBLE_Status_E_OK;
+}
+
+int VehicleActionBuilder::build_driving_speed_limit(CarServer_VehicleAction &action, const void *data) {
+  const CarServer_DrivingSpeedLimitAction *speed_data = require_data<CarServer_DrivingSpeedLimitAction>(
+      data, "Speed limit activate action requires CarServer_DrivingSpeedLimitAction data");
+  if (!speed_data) {
+    return TeslaBLE_Status_E_ERROR_INVALID_PARAMS;
+  }
+
+  action.vehicle_action_msg.drivingSpeedLimitAction = *speed_data;
+  return TeslaBLE_Status_E_OK;
+}
+
+int VehicleActionBuilder::build_driving_clear_speed_limit_pin(CarServer_VehicleAction &action, const void *data) {
+  const CarServer_DrivingClearSpeedLimitPinAction *pin_data = require_data<CarServer_DrivingClearSpeedLimitPinAction>(
+      data, "Clear speed limit PIN action requires CarServer_DrivingClearSpeedLimitPinAction data");
+  if (!pin_data) {
+    return TeslaBLE_Status_E_ERROR_INVALID_PARAMS;
+  }
+
+  action.vehicle_action_msg.drivingClearSpeedLimitPinAction = *pin_data;
+  return TeslaBLE_Status_E_OK;
+}
+
+// --- Parental controls ---
+
+int VehicleActionBuilder::build_parental_controls(CarServer_VehicleAction &action, const void *data) {
+  const CarServer_ParentalControlsAction *pc_data = require_data<CarServer_ParentalControlsAction>(
+      data, "Parental controls action requires CarServer_ParentalControlsAction data");
+  if (!pc_data) {
+    return TeslaBLE_Status_E_ERROR_INVALID_PARAMS;
+  }
+
+  action.vehicle_action_msg.parentalControlsAction = *pc_data;
+  return TeslaBLE_Status_E_OK;
+}
+
+int VehicleActionBuilder::build_parental_controls_enable_settings(CarServer_VehicleAction &action, const void *data) {
+  const CarServer_ParentalControlsEnableSettingsAction *settings_data =
+      require_data<CarServer_ParentalControlsEnableSettingsAction>(
+          data, "Parental controls settings action requires CarServer_ParentalControlsEnableSettingsAction data");
+  if (!settings_data) {
+    return TeslaBLE_Status_E_ERROR_INVALID_PARAMS;
+  }
+
+  action.vehicle_action_msg.parentalControlsEnableSettingsAction = *settings_data;
+  return TeslaBLE_Status_E_OK;
+}
+
+int VehicleActionBuilder::build_parental_controls_set_speed_limit(CarServer_VehicleAction &action, const void *data) {
+  const double *limit_mph_ptr =
+      require_data<double>(data, "Parental controls set speed limit action requires double data (mph)");
+  if (!limit_mph_ptr) {
+    return TeslaBLE_Status_E_ERROR_INVALID_PARAMS;
+  }
+
+  action.vehicle_action_msg.parentalControlsSetSpeedLimitAction =
+      CarServer_ParentalControlsSetSpeedLimitAction_init_default;
+  action.vehicle_action_msg.parentalControlsSetSpeedLimitAction.limit_mph = *limit_mph_ptr;
+  return TeslaBLE_Status_E_OK;
+}
+
+int VehicleActionBuilder::build_parental_controls_clear_pin(CarServer_VehicleAction &action, const void *data) {
+  const CarServer_ParentalControlsClearPinAction *pin_data = require_data<CarServer_ParentalControlsClearPinAction>(
+      data, "Parental controls clear PIN action requires CarServer_ParentalControlsClearPinAction data");
+  if (!pin_data) {
+    return TeslaBLE_Status_E_ERROR_INVALID_PARAMS;
+  }
+
+  action.vehicle_action_msg.parentalControlsClearPinAction = *pin_data;
+  return TeslaBLE_Status_E_OK;
+}
+
+int VehicleActionBuilder::build_parental_controls_clear_pin_admin(CarServer_VehicleAction &action, const void *data) {
+  action.vehicle_action_msg.parentalControlsClearPinAdminAction =
+      CarServer_ParentalControlsClearPinAdminAction_init_default;
   return TeslaBLE_Status_E_OK;
 }
 
