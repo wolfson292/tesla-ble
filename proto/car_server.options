@@ -37,3 +37,30 @@ CarServer.ResultReason.plain_text max_size:100 type:FT_STATIC
 # CarServer.AutoSeatClimateAction.carseat
 # CarServer.SetVehicleNameAction.vehicleName
 # CarServer.VehicleControlSetPinToDriveAction.password
+
+# =============================================================================
+# Static field sizing for supported command actions
+# =============================================================================
+# These fields default to nanopb CALLBACK types (dynamic). This library encodes
+# everything statically, so give the fields we build commands for a fixed size.
+# PINs/passwords are short (Tesla PINs are 4 digits); 16 bytes is ample.
+
+# Seat heater/cooler and auto-seat climate (repeated sub-actions)
+CarServer.HvacSeatHeaterActions.hvacSeatHeaterAction max_count:10 type:FT_STATIC
+CarServer.HvacSeatCoolerActions.hvacSeatCoolerAction max_count:3 type:FT_STATIC
+CarServer.AutoSeatClimateAction.carseat max_count:3 type:FT_STATIC
+
+# Sunroof/Homelink
+CarServer.VehicleControlTriggerHomelinkAction.token max_size:32 type:FT_STATIC
+
+# Valet mode / PIN to drive
+CarServer.VehicleControlSetValetModeAction.password max_size:16 type:FT_STATIC
+CarServer.VehicleControlSetPinToDriveAction.password max_size:16 type:FT_STATIC
+
+# Speed limit mode
+CarServer.DrivingSpeedLimitAction.pin max_size:16 type:FT_STATIC
+CarServer.DrivingClearSpeedLimitPinAction.pin max_size:16 type:FT_STATIC
+
+# Parental controls
+CarServer.ParentalControlsAction.pin max_size:16 type:FT_STATIC
+CarServer.ParentalControlsClearPinAction.pin max_size:16 type:FT_STATIC
