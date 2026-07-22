@@ -50,52 +50,42 @@ if(DEFINED ENV{IDF_PATH} AND COMMAND idf_component_register)
     # ============================================================================
     # ESP-IDF Component Mode
     # ============================================================================
-    # ESP-IDF runs CMakeLists.txt twice:
-    # 1. In script mode to extract requirements (CMAKE_SCRIPT_MODE_FILE is set)
-    # 2. In normal mode during actual build
-    
-    # Register the FULL source + include set unconditionally. Some build frontends
-    # (notably PlatformIO's ESP-IDF managed-component integration) extract this
-    # component's metadata via `cmake -P` script mode and BUILD from that
-    # registration. A minimal script-mode registration therefore drops
-    # generated/include and the protobuf/nanopb sources, breaking the build
-    # (e.g. "car_server.pb.h: No such file or directory"). Registering everything
-    # in both modes is safe.
-    include(FetchContent)
-
-    # Use FetchContent_Populate to avoid adding nanopb's build targets
-    # which conflict with ESP-IDF's build system
-    if(POLICY CMP0169)
-        cmake_policy(SET CMP0169 OLD)
-    endif()
-
-    FetchContent_Declare(
-        nanopb
-        GIT_REPOSITORY https://github.com/nanopb/nanopb.git
-        GIT_TAG 0.4.9.1
-        GIT_SHALLOW TRUE
-    )
-    FetchContent_GetProperties(nanopb)
-    if(NOT nanopb_POPULATED)
-        FetchContent_Populate(nanopb)
-    endif()
-
-    # Nanopb library sources (must be defined after nanopb is populated)
-    set(TESLABLE_NANOPB_SRCS
-        "${nanopb_SOURCE_DIR}/pb_common.c"
-        "${nanopb_SOURCE_DIR}/pb_decode.c"
-        "${nanopb_SOURCE_DIR}/pb_encode.c"
-    )
-
+    # Register using ONLY paths relative to the component root. PlatformIO's
+    # ESP-IDF managed-component integration silently drops INCLUDE_DIRS/SRCS that
+    # are absolute or derived from ${CMAKE_CURRENT_SOURCE_DIR}/FetchContent (that
+    # is why "include" resolved but "${GENERATED_INCLUDE_DIR}" did not, breaking
+    # the build with "car_server.pb.h: No such file or directory"). nanopb is
+    # vendored under third_party/nanopb so no external fetch is needed.
     idf_component_register(
         SRCS
-            ${TESLABLE_SRCS}
-            ${TESLABLE_PROTO_SRCS}
-            ${TESLABLE_NANOPB_SRCS}
+            "src/client.cpp"
+            "src/crypto_context.cpp"
+            "src/errors.cpp"
+            "src/message_builders.cpp"
+            "src/message_processor.cpp"
+            "src/peer.cpp"
+            "src/tb_logging.cpp"
+            "src/tb_utils.cpp"
+            "src/vehicle.cpp"
+            "src/vin_utils.cpp"
+            "src/logging_bridge.cpp"
+            "generated/src/car_server.pb.c"
+            "generated/src/common.pb.c"
+            "generated/src/errors.pb.c"
+            "generated/src/google/protobuf/timestamp.pb.c"
+            "generated/src/keys.pb.c"
+            "generated/src/managed_charging.pb.c"
+            "generated/src/signatures.pb.c"
+            "generated/src/universal_message.pb.c"
+            "generated/src/vcsec.pb.c"
+            "generated/src/vehicle.pb.c"
+            "third_party/nanopb/pb_common.c"
+            "third_party/nanopb/pb_encode.c"
+            "third_party/nanopb/pb_decode.c"
         INCLUDE_DIRS
             "include"
-            "${GENERATED_INCLUDE_DIR}"
-            "${nanopb_SOURCE_DIR}"
+            "generated/include"
+            "third_party/nanopb"
         REQUIRES
             mbedtls
     )
