@@ -54,54 +54,51 @@ if(DEFINED ENV{IDF_PATH} AND COMMAND idf_component_register)
     # 1. In script mode to extract requirements (CMAKE_SCRIPT_MODE_FILE is set)
     # 2. In normal mode during actual build
     
-    if(CMAKE_SCRIPT_MODE_FILE)
-        # Script mode: register with minimal info for dependency resolution
-        idf_component_register(
-            SRCS ${TESLABLE_SRCS}
-            INCLUDE_DIRS "include"
-            REQUIRES mbedtls
-        )
-    else()
-        # Normal build mode: fetch dependencies and build with prebuilt protobuf sources
-        include(FetchContent)
-        
-        # Use FetchContent_Populate to avoid adding nanopb's build targets
-        # which conflict with ESP-IDF's build system
-        if(POLICY CMP0169)
-            cmake_policy(SET CMP0169 OLD)
-        endif()
-        
-        FetchContent_Declare(
-            nanopb
-            GIT_REPOSITORY https://github.com/nanopb/nanopb.git
-            GIT_TAG 0.4.9.1
-            GIT_SHALLOW TRUE
-        )
-        FetchContent_GetProperties(nanopb)
-        if(NOT nanopb_POPULATED)
-            FetchContent_Populate(nanopb)
-        endif()
-        
-        # Nanopb library sources (must be defined after nanopb is populated)
-        set(TESLABLE_NANOPB_SRCS
-            "${nanopb_SOURCE_DIR}/pb_common.c"
-            "${nanopb_SOURCE_DIR}/pb_decode.c"
-            "${nanopb_SOURCE_DIR}/pb_encode.c"
-        )
-        
-        idf_component_register(
-            SRCS
-                ${TESLABLE_SRCS}
-                ${TESLABLE_PROTO_SRCS}
-                ${TESLABLE_NANOPB_SRCS}
-            INCLUDE_DIRS
-                "include"
-                "${GENERATED_INCLUDE_DIR}"
-                "${nanopb_SOURCE_DIR}"
-            REQUIRES
-                mbedtls
-        )
+    # Register the FULL source + include set unconditionally. Some build frontends
+    # (notably PlatformIO's ESP-IDF managed-component integration) extract this
+    # component's metadata via `cmake -P` script mode and BUILD from that
+    # registration. A minimal script-mode registration therefore drops
+    # generated/include and the protobuf/nanopb sources, breaking the build
+    # (e.g. "car_server.pb.h: No such file or directory"). Registering everything
+    # in both modes is safe.
+    include(FetchContent)
+
+    # Use FetchContent_Populate to avoid adding nanopb's build targets
+    # which conflict with ESP-IDF's build system
+    if(POLICY CMP0169)
+        cmake_policy(SET CMP0169 OLD)
     endif()
+
+    FetchContent_Declare(
+        nanopb
+        GIT_REPOSITORY https://github.com/nanopb/nanopb.git
+        GIT_TAG 0.4.9.1
+        GIT_SHALLOW TRUE
+    )
+    FetchContent_GetProperties(nanopb)
+    if(NOT nanopb_POPULATED)
+        FetchContent_Populate(nanopb)
+    endif()
+
+    # Nanopb library sources (must be defined after nanopb is populated)
+    set(TESLABLE_NANOPB_SRCS
+        "${nanopb_SOURCE_DIR}/pb_common.c"
+        "${nanopb_SOURCE_DIR}/pb_decode.c"
+        "${nanopb_SOURCE_DIR}/pb_encode.c"
+    )
+
+    idf_component_register(
+        SRCS
+            ${TESLABLE_SRCS}
+            ${TESLABLE_PROTO_SRCS}
+            ${TESLABLE_NANOPB_SRCS}
+        INCLUDE_DIRS
+            "include"
+            "${GENERATED_INCLUDE_DIR}"
+            "${nanopb_SOURCE_DIR}"
+        REQUIRES
+            mbedtls
+    )
 
 else()
     # ============================================================================
