@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added
+
+- Valet mode, PIN to Drive, speed limit mode, parental controls and HomeLink
+  commands. `Vehicle` has methods for all but HomeLink and the PIN-clearing
+  actions, which are available through the message builders.
+
 ## 6.7.0
 
 ### Added

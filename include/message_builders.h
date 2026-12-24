@@ -68,6 +68,17 @@ class VehicleActionBuilder {
   static int build_remove_precondition_schedule(CarServer_VehicleAction &action, const void *data);
   static int build_batch_remove_precondition_schedules(CarServer_VehicleAction &action, const void *data);
   static int build_set_keep_accessory_power_mode(CarServer_VehicleAction &action, const void *data);
+  static int build_trigger_homelink(CarServer_VehicleAction &action, const void *data);
+  static int build_set_valet_mode(CarServer_VehicleAction &action, const void *data);
+  static int build_set_pin_to_drive(CarServer_VehicleAction &action, const void *data);
+  static int build_driving_speed_limit(CarServer_VehicleAction &action, const void *data);
+  static int build_driving_clear_speed_limit_pin(CarServer_VehicleAction &action, const void *data);
+  static int build_parental_controls(CarServer_VehicleAction &action, const void *data);
+  static int build_parental_controls_enable_settings(CarServer_VehicleAction &action, const void *data);
+  static int build_parental_controls_clear_pin(CarServer_VehicleAction &action, const void *data);
+  static int build_driving_set_speed_limit(CarServer_VehicleAction &action, const void *data);
+  static int build_parental_controls_set_speed_limit(CarServer_VehicleAction &action, const void *data);
+  static int build_parental_controls_clear_pin_admin(CarServer_VehicleAction &action, const void *data);
 };
 
 /**

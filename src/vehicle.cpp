@@ -2001,6 +2001,85 @@ void TeslaBLE::Vehicle::set_guest_mode(bool enable, Command::OperationResultCall
                             enable, std::move(on_complete));
 }
 
+template<size_t N> static bool copy_pin(char (&field)[N], const std::string &pin) {
+  if (pin.size() >= N) {
+    LOG_ERROR("PIN is too long (maximum %u characters)", static_cast<unsigned>(N - 1));
+    return false;
+  }
+  std::copy(pin.begin(), pin.end(), field);
+  field[pin.size()] = '\0';
+  return true;
+}
+
+void TeslaBLE::Vehicle::set_valet_mode(bool enable, const std::string &pin,
+                                       Command::OperationResultCallback on_complete) {
+  CarServer_VehicleControlSetValetModeAction action = CarServer_VehicleControlSetValetModeAction_init_default;
+  action.on = enable;
+  if (!copy_pin(action.password, pin)) {
+    if (on_complete) {
+      on_complete(OperationResult::failure(CommandError::build_failed("Valet Mode")));
+    }
+    return;
+  }
+  send_infotainment_action_(enable ? "Valet Mode On" : "Valet Mode Off",
+                            CarServer_VehicleAction_vehicleControlSetValetModeAction_tag, action,
+                            std::move(on_complete));
+}
+
+void TeslaBLE::Vehicle::set_pin_to_drive(bool enable, const std::string &pin,
+                                         Command::OperationResultCallback on_complete) {
+  CarServer_VehicleControlSetPinToDriveAction action = CarServer_VehicleControlSetPinToDriveAction_init_default;
+  action.on = enable;
+  if (!copy_pin(action.password, pin)) {
+    if (on_complete) {
+      on_complete(OperationResult::failure(CommandError::build_failed("PIN to Drive")));
+    }
+    return;
+  }
+  send_infotainment_action_(enable ? "PIN to Drive On" : "PIN to Drive Off",
+                            CarServer_VehicleAction_vehicleControlSetPinToDriveAction_tag, action,
+                            std::move(on_complete));
+}
+
+void TeslaBLE::Vehicle::set_speed_limit_mode(bool enable, const std::string &pin,
+                                             Command::OperationResultCallback on_complete) {
+  CarServer_DrivingSpeedLimitAction action = CarServer_DrivingSpeedLimitAction_init_default;
+  action.activate = enable;
+  if (!copy_pin(action.pin, pin)) {
+    if (on_complete) {
+      on_complete(OperationResult::failure(CommandError::build_failed("Speed Limit")));
+    }
+    return;
+  }
+  send_infotainment_action_(enable ? "Speed Limit On" : "Speed Limit Off",
+                            CarServer_VehicleAction_drivingSpeedLimitAction_tag, action, std::move(on_complete));
+}
+
+void TeslaBLE::Vehicle::set_parental_controls(bool enable, const std::string &pin,
+                                              Command::OperationResultCallback on_complete) {
+  CarServer_ParentalControlsAction action = CarServer_ParentalControlsAction_init_default;
+  action.activate = enable;
+  if (!copy_pin(action.pin, pin)) {
+    if (on_complete) {
+      on_complete(OperationResult::failure(CommandError::build_failed("Parental Controls")));
+    }
+    return;
+  }
+  send_infotainment_action_(enable ? "Parental Controls On" : "Parental Controls Off",
+                            CarServer_VehicleAction_parentalControlsAction_tag, action, std::move(on_complete));
+}
+
+void TeslaBLE::Vehicle::set_speed_limit(double limit_mph, Command::OperationResultCallback on_complete) {
+  send_infotainment_action_("Set Speed Limit", CarServer_VehicleAction_drivingSetSpeedLimitAction_tag, limit_mph,
+                            std::move(on_complete));
+}
+
+void TeslaBLE::Vehicle::set_parental_controls_speed_limit(double limit_mph,
+                                                          Command::OperationResultCallback on_complete) {
+  send_infotainment_action_("Set Parental Speed Limit", CarServer_VehicleAction_parentalControlsSetSpeedLimitAction_tag,
+                            limit_mph, std::move(on_complete));
+}
+
 void TeslaBLE::Vehicle::set_cabin_overheat_protection_temp(int level, Command::OperationResultCallback on_complete) {
   static const char *const NAMES[] = {"", "Low", "Medium", "High"};
   if (level < 1 || level > 3) {

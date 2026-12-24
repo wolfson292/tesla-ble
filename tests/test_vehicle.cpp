@@ -3522,3 +3522,22 @@ TEST_F(VehicleInternalTest, CorrelatedChargeReportsIgnoreUnauthenticatedReplies)
   EXPECT_EQ(reports, 0);
   EXPECT_GT(ordinary_reports, 0);
 }
+
+TEST_F(VehicleTest, SecurityCommandsRejectOverlongPin) {
+  vehicle_->set_connected(true);
+  const std::string longest(15, '1');
+  const std::string too_long(16, '1');
+  int failures = 0;
+  auto count_failure = [&failures](TeslaBLE::OperationResult result) { failures += result.is_failure() ? 1 : 0; };
+
+  vehicle_->set_valet_mode(true, too_long, count_failure);
+  vehicle_->set_pin_to_drive(true, too_long, count_failure);
+  vehicle_->set_speed_limit_mode(true, too_long, count_failure);
+  vehicle_->set_parental_controls(true, too_long, count_failure);
+  EXPECT_EQ(failures, 4);
+  EXPECT_EQ(vehicle_->pending_command_count(), 0);
+
+  vehicle_->set_valet_mode(true, longest, count_failure);
+  EXPECT_EQ(failures, 4);
+  EXPECT_EQ(vehicle_->pending_command_count(), 1);
+}

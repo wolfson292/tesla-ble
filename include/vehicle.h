@@ -341,6 +341,15 @@ class Vehicle {
   void set_low_power_mode(bool enable, Command::OperationResultCallback on_complete = nullptr);
   void set_keep_accessory_power_mode(bool enable, Command::OperationResultCallback on_complete = nullptr);
   void set_guest_mode(bool enable, Command::OperationResultCallback on_complete = nullptr);
+  // Security controls. PINs are at most 15 characters; a longer one fails the command.
+  void set_valet_mode(bool enable, const std::string &pin, Command::OperationResultCallback on_complete = nullptr);
+  void set_pin_to_drive(bool enable, const std::string &pin, Command::OperationResultCallback on_complete = nullptr);
+  void set_speed_limit_mode(bool enable, const std::string &pin,
+                            Command::OperationResultCallback on_complete = nullptr);
+  void set_speed_limit(double limit_mph, Command::OperationResultCallback on_complete = nullptr);
+  void set_parental_controls(bool enable, const std::string &pin,
+                             Command::OperationResultCallback on_complete = nullptr);
+  void set_parental_controls_speed_limit(double limit_mph, Command::OperationResultCallback on_complete = nullptr);
   void set_cabin_overheat_protection_temp(int level,  // 1=Low, 2=Medium, 3=High
                                           Command::OperationResultCallback on_complete = nullptr);
   // Times in minutes after midnight; policies 0=Off, 1=All week, 2=Weekdays

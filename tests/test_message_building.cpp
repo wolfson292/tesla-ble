@@ -1,5 +1,8 @@
 #include <gtest/gtest.h>
 #include <client.h>
+#include <message_builders.h>
+#include <pb_decode.h>
+#include <pb_encode.h>
 #include <cstring>
 #include <limits>
 #include <universal_message.pb.h>
@@ -319,7 +322,9 @@ INSTANTIATE_TEST_SUITE_P(
         std::make_pair("drivingClearSpeedLimitPinAdminAction",
                        CarServer_VehicleAction_drivingClearSpeedLimitPinAdminAction_tag),
         std::make_pair("vehicleControlResetPinToDriveAdminAction",
-                       CarServer_VehicleAction_vehicleControlResetPinToDriveAdminAction_tag)),
+                       CarServer_VehicleAction_vehicleControlResetPinToDriveAdminAction_tag),
+        std::make_pair("parentalControlsClearPinAdminAction",
+                       CarServer_VehicleAction_parentalControlsClearPinAdminAction_tag)),
     [](const ::testing::TestParamInfo<VehicleActionSimpleTest::ParamType> &info) { return info.param.first; });
 
 // Test boolean vehicle actions
@@ -647,4 +652,105 @@ TEST_F(MessageBuildingTest, BuildSetCabinOverheatProtectionViaBuilder) {
       buffer, &length, CarServer_VehicleAction_setCabinOverheatProtectionAction_tag, &cop_action);
   EXPECT_EQ(result, TeslaBLE_Status_E_OK) << "Building set cabin overheat protection via builder should succeed";
   EXPECT_GT(length, 0) << "Message should have non-zero length";
+}
+
+// Runs the builder for `tag`, encodes the plaintext action and decodes it again,
+// so the test sees exactly what the vehicle would.
+static CarServer_VehicleAction round_trip_action(pb_size_t tag, const void *data) {
+  CarServer_VehicleAction built = CarServer_VehicleAction_init_default;
+  CarServer_VehicleAction decoded = CarServer_VehicleAction_init_default;
+  built.which_vehicle_action_msg = tag;
+  EXPECT_EQ(VehicleActionBuilder::get_builders().at(tag)(built, data), TeslaBLE_Status_E_OK);
+  pb_byte_t buffer[256];
+  auto out = pb_ostream_from_buffer(buffer, sizeof(buffer));
+  EXPECT_TRUE(pb_encode(&out, CarServer_VehicleAction_fields, &built)) << PB_GET_ERROR(&out);
+  auto in = pb_istream_from_buffer(buffer, out.bytes_written);
+  EXPECT_TRUE(pb_decode(&in, CarServer_VehicleAction_fields, &decoded)) << PB_GET_ERROR(&in);
+  EXPECT_EQ(decoded.which_vehicle_action_msg, tag);
+  return decoded;
+}
+
+TEST_F(MessageBuildingTest, PinActionsEncodeStateAndPin) {
+  CarServer_VehicleControlSetValetModeAction valet = {true, "1234"};
+  auto action = round_trip_action(CarServer_VehicleAction_vehicleControlSetValetModeAction_tag, &valet);
+  EXPECT_TRUE(action.vehicle_action_msg.vehicleControlSetValetModeAction.on);
+  EXPECT_STREQ(action.vehicle_action_msg.vehicleControlSetValetModeAction.password, "1234");
+
+  CarServer_VehicleControlSetPinToDriveAction drive = {true, "2345"};
+  action = round_trip_action(CarServer_VehicleAction_vehicleControlSetPinToDriveAction_tag, &drive);
+  EXPECT_TRUE(action.vehicle_action_msg.vehicleControlSetPinToDriveAction.on);
+  EXPECT_STREQ(action.vehicle_action_msg.vehicleControlSetPinToDriveAction.password, "2345");
+
+  CarServer_DrivingSpeedLimitAction speed = {true, "3456"};
+  action = round_trip_action(CarServer_VehicleAction_drivingSpeedLimitAction_tag, &speed);
+  EXPECT_TRUE(action.vehicle_action_msg.drivingSpeedLimitAction.activate);
+  EXPECT_STREQ(action.vehicle_action_msg.drivingSpeedLimitAction.pin, "3456");
+
+  CarServer_ParentalControlsAction parental = {true, "4567"};
+  action = round_trip_action(CarServer_VehicleAction_parentalControlsAction_tag, &parental);
+  EXPECT_TRUE(action.vehicle_action_msg.parentalControlsAction.activate);
+  EXPECT_STREQ(action.vehicle_action_msg.parentalControlsAction.pin, "4567");
+
+  CarServer_DrivingClearSpeedLimitPinAction clear_speed = {"5678"};
+  action = round_trip_action(CarServer_VehicleAction_drivingClearSpeedLimitPinAction_tag, &clear_speed);
+  EXPECT_STREQ(action.vehicle_action_msg.drivingClearSpeedLimitPinAction.pin, "5678");
+
+  CarServer_ParentalControlsClearPinAction clear_parental = {"6789"};
+  action = round_trip_action(CarServer_VehicleAction_parentalControlsClearPinAction_tag, &clear_parental);
+  EXPECT_STREQ(action.vehicle_action_msg.parentalControlsClearPinAction.pin, "6789");
+}
+
+TEST_F(MessageBuildingTest, SpeedLimitsEncodeMphAndRejectNonFinite) {
+  double limit = 65.0;
+  auto action = round_trip_action(CarServer_VehicleAction_drivingSetSpeedLimitAction_tag, &limit);
+  EXPECT_DOUBLE_EQ(action.vehicle_action_msg.drivingSetSpeedLimitAction.limit_mph, 65.0);
+  action = round_trip_action(CarServer_VehicleAction_parentalControlsSetSpeedLimitAction_tag, &limit);
+  EXPECT_DOUBLE_EQ(action.vehicle_action_msg.parentalControlsSetSpeedLimitAction.limit_mph, 65.0);
+
+  limit = std::numeric_limits<double>::quiet_NaN();
+  for (int32_t tag : {CarServer_VehicleAction_drivingSetSpeedLimitAction_tag,
+                      CarServer_VehicleAction_parentalControlsSetSpeedLimitAction_tag}) {
+    pb_byte_t buffer[UniversalMessage_RoutableMessage_size];
+    size_t length = 0;
+    EXPECT_EQ(client->build_car_server_vehicle_action_message(buffer, &length, tag, &limit),
+              TeslaBLE_Status_E_ERROR_INVALID_PARAMS);
+  }
+}
+
+TEST_F(MessageBuildingTest, HomelinkAndParentalSettingsEncode) {
+  CarServer_VehicleControlTriggerHomelinkAction homelink = CarServer_VehicleControlTriggerHomelinkAction_init_default;
+  homelink.has_location = true;
+  homelink.location.latitude = 10.5f;
+  homelink.location.longitude = -20.25f;
+  std::strncpy(homelink.token, "token", sizeof(homelink.token) - 1);
+  auto action = round_trip_action(CarServer_VehicleAction_vehicleControlTriggerHomelinkAction_tag, &homelink);
+  const auto &sent = action.vehicle_action_msg.vehicleControlTriggerHomelinkAction;
+  EXPECT_TRUE(sent.has_location);
+  EXPECT_FLOAT_EQ(sent.location.latitude, 10.5f);
+  EXPECT_FLOAT_EQ(sent.location.longitude, -20.25f);
+  EXPECT_STREQ(sent.token, "token");
+
+  CarServer_ParentalControlsEnableSettingsAction settings = {
+      CarServer_ParentalControlsEnableSettingsAction_ParentalControlsSetting_E_Curfew, true};
+  action = round_trip_action(CarServer_VehicleAction_parentalControlsEnableSettingsAction_tag, &settings);
+  EXPECT_EQ(action.vehicle_action_msg.parentalControlsEnableSettingsAction.setting, settings.setting);
+  EXPECT_TRUE(action.vehicle_action_msg.parentalControlsEnableSettingsAction.enable);
+}
+
+TEST_F(MessageBuildingTest, SecurityActionsRejectNullData) {
+  for (int32_t tag :
+       {CarServer_VehicleAction_vehicleControlTriggerHomelinkAction_tag,
+        CarServer_VehicleAction_vehicleControlSetValetModeAction_tag,
+        CarServer_VehicleAction_vehicleControlSetPinToDriveAction_tag,
+        CarServer_VehicleAction_drivingSetSpeedLimitAction_tag, CarServer_VehicleAction_drivingSpeedLimitAction_tag,
+        CarServer_VehicleAction_drivingClearSpeedLimitPinAction_tag, CarServer_VehicleAction_parentalControlsAction_tag,
+        CarServer_VehicleAction_parentalControlsEnableSettingsAction_tag,
+        CarServer_VehicleAction_parentalControlsSetSpeedLimitAction_tag,
+        CarServer_VehicleAction_parentalControlsClearPinAction_tag}) {
+    pb_byte_t buffer[UniversalMessage_RoutableMessage_size];
+    size_t length = 0;
+    EXPECT_EQ(client->build_car_server_vehicle_action_message(buffer, &length, tag, nullptr),
+              TeslaBLE_Status_E_ERROR_INVALID_PARAMS)
+        << "tag " << tag;
+  }
 }

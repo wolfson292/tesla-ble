@@ -67,7 +67,18 @@ const std::unordered_map<pb_size_t, VehicleActionBuilder::BuilderFunction> &Vehi
       {CarServer_VehicleAction_scheduledDepartureAction_tag, build_scheduled_departure},
       {CarServer_VehicleAction_addPreconditionScheduleAction_tag, build_add_precondition_schedule},
       {CarServer_VehicleAction_removePreconditionScheduleAction_tag, build_remove_precondition_schedule},
-      {CarServer_VehicleAction_batchRemovePreconditionSchedulesAction_tag, build_batch_remove_precondition_schedules}};
+      {CarServer_VehicleAction_batchRemovePreconditionSchedulesAction_tag, build_batch_remove_precondition_schedules},
+      {CarServer_VehicleAction_vehicleControlTriggerHomelinkAction_tag, build_trigger_homelink},
+      {CarServer_VehicleAction_vehicleControlSetValetModeAction_tag, build_set_valet_mode},
+      {CarServer_VehicleAction_vehicleControlSetPinToDriveAction_tag, build_set_pin_to_drive},
+      {CarServer_VehicleAction_drivingSpeedLimitAction_tag, build_driving_speed_limit},
+      {CarServer_VehicleAction_drivingClearSpeedLimitPinAction_tag, build_driving_clear_speed_limit_pin},
+      {CarServer_VehicleAction_parentalControlsAction_tag, build_parental_controls},
+      {CarServer_VehicleAction_parentalControlsEnableSettingsAction_tag, build_parental_controls_enable_settings},
+      {CarServer_VehicleAction_parentalControlsClearPinAction_tag, build_parental_controls_clear_pin},
+      {CarServer_VehicleAction_drivingSetSpeedLimitAction_tag, build_driving_set_speed_limit},
+      {CarServer_VehicleAction_parentalControlsSetSpeedLimitAction_tag, build_parental_controls_set_speed_limit},
+      {CarServer_VehicleAction_parentalControlsClearPinAdminAction_tag, build_parental_controls_clear_pin_admin}};
   return BUILDERS;
 }
 
@@ -568,6 +579,112 @@ int VehicleActionBuilder::build_batch_remove_precondition_schedules(CarServer_Ve
     return TeslaBLE_Status_E_ERROR_INVALID_PARAMS;
   }
   action.vehicle_action_msg.batchRemovePreconditionSchedulesAction = *batch;
+  return TeslaBLE_Status_E_OK;
+}
+
+int VehicleActionBuilder::build_trigger_homelink(CarServer_VehicleAction &action, const void *data) {
+  const auto *value =
+      require_data<CarServer_VehicleControlTriggerHomelinkAction>(data, "Trigger Homelink action requires data");
+  if (!value) {
+    return TeslaBLE_Status_E_ERROR_INVALID_PARAMS;
+  }
+  action.vehicle_action_msg.vehicleControlTriggerHomelinkAction = *value;
+  return TeslaBLE_Status_E_OK;
+}
+
+int VehicleActionBuilder::build_set_valet_mode(CarServer_VehicleAction &action, const void *data) {
+  const auto *value =
+      require_data<CarServer_VehicleControlSetValetModeAction>(data, "Set valet mode action requires data");
+  if (!value) {
+    return TeslaBLE_Status_E_ERROR_INVALID_PARAMS;
+  }
+  action.vehicle_action_msg.vehicleControlSetValetModeAction = *value;
+  return TeslaBLE_Status_E_OK;
+}
+
+int VehicleActionBuilder::build_set_pin_to_drive(CarServer_VehicleAction &action, const void *data) {
+  const auto *value =
+      require_data<CarServer_VehicleControlSetPinToDriveAction>(data, "Set PIN to drive action requires data");
+  if (!value) {
+    return TeslaBLE_Status_E_ERROR_INVALID_PARAMS;
+  }
+  action.vehicle_action_msg.vehicleControlSetPinToDriveAction = *value;
+  return TeslaBLE_Status_E_OK;
+}
+
+int VehicleActionBuilder::build_driving_speed_limit(CarServer_VehicleAction &action, const void *data) {
+  const auto *value = require_data<CarServer_DrivingSpeedLimitAction>(data, "Speed limit action requires data");
+  if (!value) {
+    return TeslaBLE_Status_E_ERROR_INVALID_PARAMS;
+  }
+  action.vehicle_action_msg.drivingSpeedLimitAction = *value;
+  return TeslaBLE_Status_E_OK;
+}
+
+int VehicleActionBuilder::build_driving_clear_speed_limit_pin(CarServer_VehicleAction &action, const void *data) {
+  const auto *value =
+      require_data<CarServer_DrivingClearSpeedLimitPinAction>(data, "Clear speed limit PIN action requires data");
+  if (!value) {
+    return TeslaBLE_Status_E_ERROR_INVALID_PARAMS;
+  }
+  action.vehicle_action_msg.drivingClearSpeedLimitPinAction = *value;
+  return TeslaBLE_Status_E_OK;
+}
+
+int VehicleActionBuilder::build_parental_controls(CarServer_VehicleAction &action, const void *data) {
+  const auto *value = require_data<CarServer_ParentalControlsAction>(data, "Parental controls action requires data");
+  if (!value) {
+    return TeslaBLE_Status_E_ERROR_INVALID_PARAMS;
+  }
+  action.vehicle_action_msg.parentalControlsAction = *value;
+  return TeslaBLE_Status_E_OK;
+}
+
+int VehicleActionBuilder::build_parental_controls_enable_settings(CarServer_VehicleAction &action, const void *data) {
+  const auto *value = require_data<CarServer_ParentalControlsEnableSettingsAction>(
+      data, "Parental controls settings action requires data");
+  if (!value) {
+    return TeslaBLE_Status_E_ERROR_INVALID_PARAMS;
+  }
+  action.vehicle_action_msg.parentalControlsEnableSettingsAction = *value;
+  return TeslaBLE_Status_E_OK;
+}
+
+int VehicleActionBuilder::build_parental_controls_clear_pin(CarServer_VehicleAction &action, const void *data) {
+  const auto *value =
+      require_data<CarServer_ParentalControlsClearPinAction>(data, "Clear parental controls PIN action requires data");
+  if (!value) {
+    return TeslaBLE_Status_E_ERROR_INVALID_PARAMS;
+  }
+  action.vehicle_action_msg.parentalControlsClearPinAction = *value;
+  return TeslaBLE_Status_E_OK;
+}
+
+int VehicleActionBuilder::build_driving_set_speed_limit(CarServer_VehicleAction &action, const void *data) {
+  const auto *limit_mph = require_data<double>(data, "Set speed limit action requires double data (mph)");
+  if (!limit_mph || !std::isfinite(*limit_mph)) {
+    return TeslaBLE_Status_E_ERROR_INVALID_PARAMS;
+  }
+  action.vehicle_action_msg.drivingSetSpeedLimitAction = CarServer_DrivingSetSpeedLimitAction_init_default;
+  action.vehicle_action_msg.drivingSetSpeedLimitAction.limit_mph = *limit_mph;
+  return TeslaBLE_Status_E_OK;
+}
+
+int VehicleActionBuilder::build_parental_controls_set_speed_limit(CarServer_VehicleAction &action, const void *data) {
+  const auto *limit_mph =
+      require_data<double>(data, "Set parental controls speed limit action requires double data (mph)");
+  if (!limit_mph || !std::isfinite(*limit_mph)) {
+    return TeslaBLE_Status_E_ERROR_INVALID_PARAMS;
+  }
+  action.vehicle_action_msg.parentalControlsSetSpeedLimitAction =
+      CarServer_ParentalControlsSetSpeedLimitAction_init_default;
+  action.vehicle_action_msg.parentalControlsSetSpeedLimitAction.limit_mph = *limit_mph;
+  return TeslaBLE_Status_E_OK;
+}
+
+int VehicleActionBuilder::build_parental_controls_clear_pin_admin(CarServer_VehicleAction &action, const void *data) {
+  action.vehicle_action_msg.parentalControlsClearPinAdminAction =
+      CarServer_ParentalControlsClearPinAdminAction_init_default;
   return TeslaBLE_Status_E_OK;
 }
 

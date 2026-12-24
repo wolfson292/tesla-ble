@@ -177,7 +177,7 @@ typedef struct _CarServer_ChargingStartStopAction {
 } CarServer_ChargingStartStopAction;
 
 typedef struct _CarServer_DrivingClearSpeedLimitPinAction {
-  pb_callback_t pin;
+  char pin[16];
 } CarServer_DrivingClearSpeedLimitPinAction;
 
 typedef struct _CarServer_DrivingClearSpeedLimitPinAdminAction {
@@ -190,7 +190,7 @@ typedef struct _CarServer_DrivingSetSpeedLimitAction {
 
 typedef struct _CarServer_DrivingSpeedLimitAction {
   bool activate;
-  pb_callback_t pin;
+  char pin[16];
 } CarServer_DrivingSpeedLimitAction;
 
 typedef struct _CarServer_HvacAutoAction {
@@ -366,7 +366,7 @@ typedef struct _CarServer_VehicleControlSetSentryModeAction {
 
 typedef struct _CarServer_VehicleControlSetValetModeAction {
   bool on;
-  pb_callback_t password;
+  char password[16];
 } CarServer_VehicleControlSetValetModeAction;
 
 typedef struct _CarServer_VehicleControlSunroofOpenCloseAction {
@@ -386,7 +386,7 @@ typedef struct _CarServer_VehicleControlSunroofOpenCloseAction {
 typedef struct _CarServer_VehicleControlTriggerHomelinkAction {
   bool has_location;
   CarServer_LatLong location;
-  pb_callback_t token;
+  char token[32];
 } CarServer_VehicleControlTriggerHomelinkAction;
 
 typedef struct _CarServer_VehicleControlWindowAction {
@@ -496,7 +496,7 @@ typedef struct _CarServer_SetCopTempAction {
 
 typedef struct _CarServer_VehicleControlSetPinToDriveAction {
   bool on;
-  pb_callback_t password;
+  char password[16];
 } CarServer_VehicleControlSetPinToDriveAction;
 
 typedef struct _CarServer_VehicleControlResetPinToDriveAction {
@@ -504,7 +504,7 @@ typedef struct _CarServer_VehicleControlResetPinToDriveAction {
 } CarServer_VehicleControlResetPinToDriveAction;
 
 typedef struct _CarServer_ParentalControlsClearPinAction {
-  pb_callback_t pin;
+  char pin[16];
 } CarServer_ParentalControlsClearPinAction;
 
 typedef struct _CarServer_ParentalControlsClearPinAdminAction {
@@ -516,7 +516,7 @@ typedef struct _CarServer_ParentalControlsAction {
 is used. For example, after parental controls are disabled, re-enabling
 requires the original PIN. */
   bool activate;
-  pb_callback_t pin;
+  char pin[16];
 } CarServer_ParentalControlsAction;
 
 typedef struct _CarServer_ParentalControlsEnableSettingsAction {
@@ -748,18 +748,10 @@ extern "C" {
   { \
     0, { CarServer_Void_init_default } \
   }
-#define CarServer_DrivingClearSpeedLimitPinAction_init_default \
-  { \
-    { \
-      {NULL}, NULL \
-    } \
-  }
+#define CarServer_DrivingClearSpeedLimitPinAction_init_default {""}
 #define CarServer_DrivingClearSpeedLimitPinAdminAction_init_default {0}
 #define CarServer_DrivingSetSpeedLimitAction_init_default {0}
-#define CarServer_DrivingSpeedLimitAction_init_default \
-  { \
-    0, { {NULL}, NULL } \
-  }
+#define CarServer_DrivingSpeedLimitAction_init_default {0, ""}
 #define CarServer_HvacAutoAction_init_default {0, 0}
 #define CarServer_HvacSeatHeaterActions_init_default \
   { \
@@ -813,18 +805,12 @@ extern "C" {
 #define CarServer_VehicleControlResetValetPinAction_init_default {0}
 #define CarServer_VehicleControlScheduleSoftwareUpdateAction_init_default {0}
 #define CarServer_VehicleControlSetSentryModeAction_init_default {0}
-#define CarServer_VehicleControlSetValetModeAction_init_default \
-  { \
-    0, { {NULL}, NULL } \
-  }
+#define CarServer_VehicleControlSetValetModeAction_init_default {0, ""}
 #define CarServer_VehicleControlSunroofOpenCloseAction_init_default \
   { \
     0, {0}, 0, { CarServer_Void_init_default } \
   }
-#define CarServer_VehicleControlTriggerHomelinkAction_init_default \
-  { \
-    false, CarServer_LatLong_init_default, { {NULL}, NULL } \
-  }
+#define CarServer_VehicleControlTriggerHomelinkAction_init_default {false, CarServer_LatLong_init_default, ""}
 #define CarServer_VehicleControlWindowAction_init_default \
   { \
     0, { CarServer_Void_init_default } \
@@ -856,22 +842,11 @@ extern "C" {
 #define CarServer_ChargePortDoorClose_init_default {0}
 #define CarServer_ChargePortDoorOpen_init_default {0}
 #define CarServer_SetCopTempAction_init_default {_CarServer_ClimateState_CopActivationTemp_MIN}
-#define CarServer_VehicleControlSetPinToDriveAction_init_default \
-  { \
-    0, { {NULL}, NULL } \
-  }
+#define CarServer_VehicleControlSetPinToDriveAction_init_default {0, ""}
 #define CarServer_VehicleControlResetPinToDriveAction_init_default {0}
-#define CarServer_ParentalControlsClearPinAction_init_default \
-  { \
-    { \
-      {NULL}, NULL \
-    } \
-  }
+#define CarServer_ParentalControlsClearPinAction_init_default {""}
 #define CarServer_ParentalControlsClearPinAdminAction_init_default {0}
-#define CarServer_ParentalControlsAction_init_default \
-  { \
-    0, { {NULL}, NULL } \
-  }
+#define CarServer_ParentalControlsAction_init_default {0, ""}
 #define CarServer_ParentalControlsEnableSettingsAction_init_default \
   {_CarServer_ParentalControlsEnableSettingsAction_ParentalControlsSetting_E_MIN, 0}
 #define CarServer_ParentalControlsSetSpeedLimitAction_init_default {0}
@@ -932,18 +907,10 @@ extern "C" {
   { \
     0, { CarServer_Void_init_zero } \
   }
-#define CarServer_DrivingClearSpeedLimitPinAction_init_zero \
-  { \
-    { \
-      {NULL}, NULL \
-    } \
-  }
+#define CarServer_DrivingClearSpeedLimitPinAction_init_zero {""}
 #define CarServer_DrivingClearSpeedLimitPinAdminAction_init_zero {0}
 #define CarServer_DrivingSetSpeedLimitAction_init_zero {0}
-#define CarServer_DrivingSpeedLimitAction_init_zero \
-  { \
-    0, { {NULL}, NULL } \
-  }
+#define CarServer_DrivingSpeedLimitAction_init_zero {0, ""}
 #define CarServer_HvacAutoAction_init_zero {0, 0}
 #define CarServer_HvacSeatHeaterActions_init_zero \
   { \
@@ -996,18 +963,12 @@ extern "C" {
 #define CarServer_VehicleControlResetValetPinAction_init_zero {0}
 #define CarServer_VehicleControlScheduleSoftwareUpdateAction_init_zero {0}
 #define CarServer_VehicleControlSetSentryModeAction_init_zero {0}
-#define CarServer_VehicleControlSetValetModeAction_init_zero \
-  { \
-    0, { {NULL}, NULL } \
-  }
+#define CarServer_VehicleControlSetValetModeAction_init_zero {0, ""}
 #define CarServer_VehicleControlSunroofOpenCloseAction_init_zero \
   { \
     0, {0}, 0, { CarServer_Void_init_zero } \
   }
-#define CarServer_VehicleControlTriggerHomelinkAction_init_zero \
-  { \
-    false, CarServer_LatLong_init_zero, { {NULL}, NULL } \
-  }
+#define CarServer_VehicleControlTriggerHomelinkAction_init_zero {false, CarServer_LatLong_init_zero, ""}
 #define CarServer_VehicleControlWindowAction_init_zero \
   { \
     0, { CarServer_Void_init_zero } \
@@ -1038,22 +999,11 @@ extern "C" {
 #define CarServer_ChargePortDoorClose_init_zero {0}
 #define CarServer_ChargePortDoorOpen_init_zero {0}
 #define CarServer_SetCopTempAction_init_zero {_CarServer_ClimateState_CopActivationTemp_MIN}
-#define CarServer_VehicleControlSetPinToDriveAction_init_zero \
-  { \
-    0, { {NULL}, NULL } \
-  }
+#define CarServer_VehicleControlSetPinToDriveAction_init_zero {0, ""}
 #define CarServer_VehicleControlResetPinToDriveAction_init_zero {0}
-#define CarServer_ParentalControlsClearPinAction_init_zero \
-  { \
-    { \
-      {NULL}, NULL \
-    } \
-  }
+#define CarServer_ParentalControlsClearPinAction_init_zero {""}
 #define CarServer_ParentalControlsClearPinAdminAction_init_zero {0}
-#define CarServer_ParentalControlsAction_init_zero \
-  { \
-    0, { {NULL}, NULL } \
-  }
+#define CarServer_ParentalControlsAction_init_zero {0, ""}
 #define CarServer_ParentalControlsEnableSettingsAction_init_zero \
   {_CarServer_ParentalControlsEnableSettingsAction_ParentalControlsSetting_E_MIN, 0}
 #define CarServer_ParentalControlsSetSpeedLimitAction_init_zero {0}
@@ -1643,8 +1593,8 @@ extern "C" {
 #define CarServer_ChargingStartStopAction_charging_action_start_max_range_MSGTYPE CarServer_Void
 #define CarServer_ChargingStartStopAction_charging_action_stop_MSGTYPE CarServer_Void
 
-#define CarServer_DrivingClearSpeedLimitPinAction_FIELDLIST(X, a) X(a, CALLBACK, SINGULAR, STRING, pin, 1)
-#define CarServer_DrivingClearSpeedLimitPinAction_CALLBACK pb_default_field_callback
+#define CarServer_DrivingClearSpeedLimitPinAction_FIELDLIST(X, a) X(a, STATIC, SINGULAR, STRING, pin, 1)
+#define CarServer_DrivingClearSpeedLimitPinAction_CALLBACK NULL
 #define CarServer_DrivingClearSpeedLimitPinAction_DEFAULT NULL
 
 #define CarServer_DrivingClearSpeedLimitPinAdminAction_FIELDLIST(X, a)
@@ -1658,8 +1608,8 @@ extern "C" {
 
 #define CarServer_DrivingSpeedLimitAction_FIELDLIST(X, a) \
   X(a, STATIC, SINGULAR, BOOL, activate, 1) \
-  X(a, CALLBACK, SINGULAR, STRING, pin, 2)
-#define CarServer_DrivingSpeedLimitAction_CALLBACK pb_default_field_callback
+  X(a, STATIC, SINGULAR, STRING, pin, 2)
+#define CarServer_DrivingSpeedLimitAction_CALLBACK NULL
 #define CarServer_DrivingSpeedLimitAction_DEFAULT NULL
 
 #define CarServer_HvacAutoAction_FIELDLIST(X, a) \
@@ -1873,8 +1823,8 @@ extern "C" {
 
 #define CarServer_VehicleControlSetValetModeAction_FIELDLIST(X, a) \
   X(a, STATIC, SINGULAR, BOOL, on, 1) \
-  X(a, CALLBACK, SINGULAR, STRING, password, 2)
-#define CarServer_VehicleControlSetValetModeAction_CALLBACK pb_default_field_callback
+  X(a, STATIC, SINGULAR, STRING, password, 2)
+#define CarServer_VehicleControlSetValetModeAction_CALLBACK NULL
 #define CarServer_VehicleControlSetValetModeAction_DEFAULT NULL
 
 #define CarServer_VehicleControlSunroofOpenCloseAction_FIELDLIST(X, a) \
@@ -1891,8 +1841,8 @@ extern "C" {
 
 #define CarServer_VehicleControlTriggerHomelinkAction_FIELDLIST(X, a) \
   X(a, STATIC, OPTIONAL, MESSAGE, location, 1) \
-  X(a, CALLBACK, SINGULAR, STRING, token, 2)
-#define CarServer_VehicleControlTriggerHomelinkAction_CALLBACK pb_default_field_callback
+  X(a, STATIC, SINGULAR, STRING, token, 2)
+#define CarServer_VehicleControlTriggerHomelinkAction_CALLBACK NULL
 #define CarServer_VehicleControlTriggerHomelinkAction_DEFAULT NULL
 #define CarServer_VehicleControlTriggerHomelinkAction_location_MSGTYPE CarServer_LatLong
 
@@ -2002,8 +1952,8 @@ extern "C" {
 
 #define CarServer_VehicleControlSetPinToDriveAction_FIELDLIST(X, a) \
   X(a, STATIC, SINGULAR, BOOL, on, 1) \
-  X(a, CALLBACK, SINGULAR, STRING, password, 2)
-#define CarServer_VehicleControlSetPinToDriveAction_CALLBACK pb_default_field_callback
+  X(a, STATIC, SINGULAR, STRING, password, 2)
+#define CarServer_VehicleControlSetPinToDriveAction_CALLBACK NULL
 #define CarServer_VehicleControlSetPinToDriveAction_DEFAULT NULL
 
 #define CarServer_VehicleControlResetPinToDriveAction_FIELDLIST(X, a)
@@ -2011,8 +1961,8 @@ extern "C" {
 #define CarServer_VehicleControlResetPinToDriveAction_CALLBACK NULL
 #define CarServer_VehicleControlResetPinToDriveAction_DEFAULT NULL
 
-#define CarServer_ParentalControlsClearPinAction_FIELDLIST(X, a) X(a, CALLBACK, SINGULAR, STRING, pin, 1)
-#define CarServer_ParentalControlsClearPinAction_CALLBACK pb_default_field_callback
+#define CarServer_ParentalControlsClearPinAction_FIELDLIST(X, a) X(a, STATIC, SINGULAR, STRING, pin, 1)
+#define CarServer_ParentalControlsClearPinAction_CALLBACK NULL
 #define CarServer_ParentalControlsClearPinAction_DEFAULT NULL
 
 #define CarServer_ParentalControlsClearPinAdminAction_FIELDLIST(X, a)
@@ -2022,8 +1972,8 @@ extern "C" {
 
 #define CarServer_ParentalControlsAction_FIELDLIST(X, a) \
   X(a, STATIC, SINGULAR, BOOL, activate, 1) \
-  X(a, CALLBACK, SINGULAR, STRING, pin, 2)
-#define CarServer_ParentalControlsAction_CALLBACK pb_default_field_callback
+  X(a, STATIC, SINGULAR, STRING, pin, 2)
+#define CarServer_ParentalControlsAction_CALLBACK NULL
 #define CarServer_ParentalControlsAction_DEFAULT NULL
 
 #define CarServer_ParentalControlsEnableSettingsAction_FIELDLIST(X, a) \
@@ -2230,18 +2180,11 @@ extern const pb_msgdesc_t CarServer_SetKeepAccessoryPowerModeAction_msg;
 /* CarServer_EraseUserDataAction_size depends on runtime parameters */
 /* CarServer_Response_size depends on runtime parameters */
 /* CarServer_EncryptedData_size depends on runtime parameters */
-/* CarServer_DrivingClearSpeedLimitPinAction_size depends on runtime parameters */
-/* CarServer_DrivingSpeedLimitAction_size depends on runtime parameters */
 /* CarServer_HvacSetPreconditioningMaxAction_size depends on runtime parameters */
 /* CarServer_HvacTemperatureAdjustmentAction_size depends on runtime parameters */
 /* CarServer_NearbyChargingSites_size depends on runtime parameters */
 /* CarServer_Superchargers_size depends on runtime parameters */
-/* CarServer_VehicleControlSetValetModeAction_size depends on runtime parameters */
-/* CarServer_VehicleControlTriggerHomelinkAction_size depends on runtime parameters */
 /* CarServer_SetVehicleNameAction_size depends on runtime parameters */
-/* CarServer_VehicleControlSetPinToDriveAction_size depends on runtime parameters */
-/* CarServer_ParentalControlsClearPinAction_size depends on runtime parameters */
-/* CarServer_ParentalControlsAction_size depends on runtime parameters */
 #define CARSERVER_CAR_SERVER_PB_H_MAX_SIZE CarServer_ActionStatus_size
 #define CarServer_ActionStatus_size 105
 #define CarServer_AutoSeatClimateAction_CarSeat_size 4
@@ -2252,8 +2195,10 @@ extern const pb_msgdesc_t CarServer_SetKeepAccessoryPowerModeAction_msg;
 #define CarServer_ChargePortDoorOpen_size 0
 #define CarServer_ChargingSetLimitAction_size 11
 #define CarServer_ChargingStartStopAction_size 2
+#define CarServer_DrivingClearSpeedLimitPinAction_size 17
 #define CarServer_DrivingClearSpeedLimitPinAdminAction_size 0
 #define CarServer_DrivingSetSpeedLimitAction_size 9
+#define CarServer_DrivingSpeedLimitAction_size 19
 #define CarServer_GetChargeScheduleState_size 0
 #define CarServer_GetChargeState_size 0
 #define CarServer_GetClimateState_size 0
@@ -2284,6 +2229,8 @@ extern const pb_msgdesc_t CarServer_SetKeepAccessoryPowerModeAction_msg;
 #define CarServer_MediaPreviousFavorite_size 0
 #define CarServer_MediaPreviousTrack_size 0
 #define CarServer_MediaUpdateVolume_size 6
+#define CarServer_ParentalControlsAction_size 19
+#define CarServer_ParentalControlsClearPinAction_size 17
 #define CarServer_ParentalControlsClearPinAdminAction_size 0
 #define CarServer_ParentalControlsEnableSettingsAction_size 4
 #define CarServer_ParentalControlsSetSpeedLimitAction_size 9
@@ -2305,8 +2252,11 @@ extern const pb_msgdesc_t CarServer_SetKeepAccessoryPowerModeAction_msg;
 #define CarServer_VehicleControlResetPinToDriveAdminAction_size 0
 #define CarServer_VehicleControlResetValetPinAction_size 0
 #define CarServer_VehicleControlScheduleSoftwareUpdateAction_size 11
+#define CarServer_VehicleControlSetPinToDriveAction_size 19
 #define CarServer_VehicleControlSetSentryModeAction_size 2
+#define CarServer_VehicleControlSetValetModeAction_size 19
 #define CarServer_VehicleControlSunroofOpenCloseAction_size 13
+#define CarServer_VehicleControlTriggerHomelinkAction_size 45
 #define CarServer_VehicleControlWindowAction_size 2
 
 #ifdef __cplusplus
